@@ -34,6 +34,18 @@ One pull request per phase.
 - **RTE's day-ahead forecast as a second benchmark**, next to the naive baseline.
 - **Keyless login.** GitHub Actions gets a short-lived Google token (Workload Identity Federation), so no key is stored.
 
+- **The archive is the reference, BigQuery is a copy.** Reloading a month does not extend a table's 60-day life, so `load --rebuild` recreates the tables from the archive.
+- **Refresh until final.** The daily run downloads again every éco2mix month that RTE has not declared final, so late corrections are picked up without a fixed look-back.
+- **Eight cities stand for all regions.** Each city is weighted by the population of the regions around it, not by its own.
+- **Weather stops at tomorrow.** Beyond that, the "two days ahead" forecast does not exist yet and the API returns the latest one instead.
+
+## Data facts found in phase 1
+
+- On spring clock-change days, éco2mix publishes the local hour that does not exist, with the same UTC times as the next one. The real hour is kept.
+- On autumn clock-change days, the repeated hour is published once: 00:00-00:45 UTC is missing. The gap is kept in `raw`, and dbt must handle it.
+- Consolidated data has demand only every half-hour; real-time data has it every quarter-hour.
+- Forecast temperatures start on 20 January 2024 at 12:00 UTC.
+
 ## Tested on the real sandbox (29 December 2026)
 
 `tests/sandbox` runs in CI and confirms that:
