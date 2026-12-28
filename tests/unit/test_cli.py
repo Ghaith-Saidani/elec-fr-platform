@@ -1,0 +1,126 @@
+"""Archive, daily refresh and loading, with fake sources and a fake warehouse."""
+
+from datetime import UTC, date, datetime
+from types import SimpleNamespace
+from unittest.mock import Mock, create_autospec
+
+import pyarrow as pa
+import pytest
+from google.cloud import bigquery
+
+from elec_fr import __main__ as cli
+from elec_fr import archive, eco2mix
+from elec_fr.api import DataError
+from elec_fr.warehouse import load_table
+
+NOW = datetime(2026, 12, 29, 6, tzinfo=UTC)
+JANUARY, FEBRUARY = date(2024, 1, 1), date(2024, 2, 1)
+
+
+def table(demand=1, nature=eco2mix.FINAL):
+    row = {"date_heure": datetime(2024, 1, 1, tzinfo=UTC), "nature": nature}
+    return pa.Table.from_pylist([{**row, "consommation": demand}], schema=eco2mix.SCHEMA)
+
+
+@pytest.fixture
+def fetch(monkeypatch):
+    fetch = Mock(return_value=table())
+    monkeypatch.setitem(cli.SOURCES, "eco2mix", SimpleNamespace(fetch_month=fetch))
+    return fetch
+
+
+def test_archive_round_trip_and_identical_bytes(tmp_path):
+    archive.write(tmp_path, "eco2mix", JANUARY, table())
+    first = archive.path(tmp_path, "eco2mix", JANUARY).read_bytes()
+    archive.write(tmp_path, "eco2mix", JANUARY, table())
+    assert archive.path(tmp_path, "eco2mix", JANUARY).read_bytes() == first
+    assert archive.read(tmp_path, "eco2mix", JANUARY).equals(table())
+    assert [p.name for p in tmp_path.rglob("*.*")] == ["2024-01.parquet"]
+
+
+def test_interrupted_write_keeps_the_old_file(tmp_path, monkeypatch):
+    archive.write(tmp_path, "eco2mix", JANUARY, table(1))
+    monkeypatch.setattr(archive.os, "replace", Mock(side_effect=OSError))
+    with pytest.raises(OSError):
+        archive.write(tmp_path, "eco2mix", JANUARY, table(2))
+    assert archive.read(tmp_path, "eco2mix", JANUARY).equals(table(1))
+    assert archive.months(tmp_path, "eco2mix") == [JANUARY]
+
+
+def test_same_month_twice_is_stored_and_loaded_once(tmp_path, fetch):
+    warehouse = Mock()
+    targets = [("eco2mix", JANUARY)]
+    assert cli.refresh(tmp_path, targets, NOW, warehouse)
+    assert cli.refresh(tmp_path, targets, NOW, warehouse)
+    assert warehouse.load.call_count == 1
+
+    fetch.return_value = table(2)
+    assert cli.refresh(tmp_path, targets, NOW, warehouse)
+    assert warehouse.load.call_count == 2
+    assert archive.read(tmp_path, "eco2mix", JANUARY).equals(table(2))
+
+
+def test_bad_download_keeps_good_data_and_other_months_continue(tmp_path, fetch):
+    archive.write(tmp_path, "eco2mix", JANUARY, table(1))
+    fetch.side_effect = [DataError("no rows"), table(2)]
+    assert not cli.refresh(tmp_path, [("eco2mix", JANUARY), ("eco2mix", FEBRUARY)], NOW)
+    assert archive.read(tmp_path, "eco2mix", JANUARY).equals(table(1))
+    assert archive.read(tmp_path, "eco2mix", FEBRUARY).equals(table(2))
+
+
+def test_failed_load_is_retried_on_the_next_run(tmp_path, fetch):
+    warehouse = Mock()
+    warehouse.load.side_effect = [RuntimeError, None]
+    assert not cli.refresh(tmp_path, [("eco2mix", JANUARY)], NOW, warehouse)
+    assert cli.refresh(tmp_path, [("eco2mix", JANUARY)], NOW, warehouse)
+    assert warehouse.load.call_count == 2
+
+
+def test_daily_covers_recent_and_not_final_months(tmp_path):
+    archive.write(tmp_path, "eco2mix", JANUARY, table())
+    archive.write(tmp_path, "eco2mix", FEBRUARY, table(nature="Données consolidées"))
+    now = datetime(2026, 12, 31, 6, tzinfo=UTC)
+    assert cli.months_to_refresh(tmp_path, now) == [
+        ("eco2mix", FEBRUARY),
+        ("eco2mix", date(2026, 12, 1)),
+        ("open_meteo", date(2026, 12, 1)),
+        ("open_meteo", date(2027, 1, 1)),
+    ]
+
+
+def test_load_selects_months_and_rebuild_takes_everything(tmp_path):
+    for source in cli.SOURCES:
+        for month in (JANUARY, FEBRUARY):
+            archive.write(tmp_path, source, month, table())
+    warehouse = Mock()
+    cli.load(tmp_path, FEBRUARY, FEBRUARY, warehouse)
+    assert [c.args[:2] for c in warehouse.load.call_args_list] == [
+        ("eco2mix", FEBRUARY),
+        ("open_meteo", FEBRUARY),
+    ]
+    warehouse.drop.assert_not_called()
+
+    warehouse.reset_mock()
+    cli.load(tmp_path, FEBRUARY, FEBRUARY, warehouse, rebuild=True)
+    assert warehouse.drop.call_count == 2
+    assert warehouse.load.call_count == 4
+
+
+def test_rebuild_without_archive_never_drops_a_table(tmp_path):
+    archive.write(tmp_path, "eco2mix", JANUARY, table())  # open_meteo is missing
+    warehouse = Mock()
+    with pytest.raises(SystemExit):
+        cli.load(tmp_path, JANUARY, JANUARY, warehouse, rebuild=True)
+    warehouse.drop.assert_not_called()
+
+
+def test_load_table_converts_types():
+    client = create_autospec(bigquery.Client, instance=True)
+    load_table(client, "p.raw.eco2mix", JANUARY, table())
+    (rows, destination), kwargs = client.load_table_from_json.call_args
+    assert destination == "p.raw.eco2mix$202401"
+    assert rows[0]["date_heure"] == "2024-01-01T00:00:00+00:00"
+    fields = {f.name: (f.field_type, f.mode) for f in kwargs["job_config"].schema}
+    assert fields["date_heure"] == ("TIMESTAMP", "REQUIRED")
+    assert fields["consommation"] in {("INT64", "NULLABLE"), ("INTEGER", "NULLABLE")}
+    assert fields["month_key"][1] == "REQUIRED"
