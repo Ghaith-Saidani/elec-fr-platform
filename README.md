@@ -4,7 +4,10 @@ Daily French electricity data platform: ingestion, modelling, next-day demand fo
 
 **Status:** phase 1 of 6 (ingestion). See the [plan and design decisions](docs/plan.md).
 
-**Reports:** [phase 1, ingestion](docs/reports/phase-1-ingestion.md): what was built, why, and the measured results.
+**Reports**, with what was built, why, and the measured results:
+
+- [Phase 0, foundations](docs/reports/phase-0-foundations.md)
+- [Phase 1, ingestion](docs/reports/phase-1-ingestion.md)
 
 ## Development
 
