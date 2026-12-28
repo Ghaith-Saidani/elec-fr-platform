@@ -32,3 +32,13 @@ One pull request per phase.
 - **Local Terraform state.** A Cloud Storage backend would need billing.
 - **Archived weather forecasts for training.** Observed temperatures would leak the future into the model.
 - **RTE's day-ahead forecast as a second benchmark**, next to the naive baseline.
+- **Keyless login.** GitHub Actions gets a short-lived Google token (Workload Identity Federation), so no key is stored.
+
+## Tested on the real sandbox (29 December 2026)
+
+`tests/sandbox` runs in CI and confirms that:
+
+- reloading a month twice gives the same result, and months from 2024 are kept;
+- rows from 2024 in a date-partitioned table are lost;
+- `DELETE` is rejected because billing is off;
+- tables expire within 60 days.
