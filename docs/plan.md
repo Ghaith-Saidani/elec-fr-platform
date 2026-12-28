@@ -1,0 +1,34 @@
+# Plan
+
+One pull request per phase.
+
+| Phase | Content | Done when |
+|---|---|---|
+| 0. Foundations | CI, Terraform, sandbox tests | CI is green and the sandbox assumptions are tested |
+| 1. Ingestion | API clients, retries, logging, backfill from 2024 | Loading a month twice gives identical data |
+| 2. dbt | Staging, intermediate, marts, tests, freshness, docs | Tests pass, including on clock-change days |
+| 3. Orchestration | Airflow in Docker, daily GitHub Actions run | Three scheduled runs in a row succeed |
+| 4. Forecast | Baseline, model, time-based validation | A rolling 2026 backtest compares model, baseline and RTE |
+| 5. Dashboard | Streamlit app | The public link works |
+| 6. README | English and French, results, limits, cost | Every published number can be reproduced |
+
+## Limits checked on 28 December 2026
+
+| Service | Limit | Consequence |
+|---|---|---|
+| [BigQuery sandbox](https://docs.cloud.google.com/bigquery/docs/sandbox) | 10 GiB of storage for life, not refunded on deletion | Keep daily writes small |
+| BigQuery sandbox | 1 TiB of queries a month | Not a concern at this size |
+| BigQuery sandbox | Tables and partitions expire after 60 days | Permanent history is kept as Parquet on GitHub |
+| BigQuery sandbox | No DML, no streaming | Replace whole months instead of using `MERGE` |
+| éco2mix (ODRÉ) | 50,000 calls a month per dataset | Not a concern |
+| [Open-Meteo](https://open-meteo.com/en/terms) | 10,000 calls a day, 300,000 a month, non-commercial | Attribution required |
+| [GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) | Cron stops after 60 days without repository activity | Watch data freshness |
+| [Streamlit Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app) | Sleeps after 12 hours without traffic | Screenshot in the README |
+
+## Decisions
+
+- **Integer month partitions.** Date partitions older than 60 days would be deleted on load.
+- **Airflow without a server.** Full UI in local Docker; the daily run executes the same DAG on GitHub Actions.
+- **Local Terraform state.** A Cloud Storage backend would need billing.
+- **Archived weather forecasts for training.** Observed temperatures would leak the future into the model.
+- **RTE's day-ahead forecast as a second benchmark**, next to the naive baseline.
