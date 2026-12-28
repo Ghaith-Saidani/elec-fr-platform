@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "elec-fr"
+version = "0.1.0"
+description = "French electricity data platform"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = ["google-cloud-bigquery>=3.47,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2,<10", "pytest-xdist>=3.6,<4", "ruff==0.17.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = ["sandbox: runs against a real BigQuery sandbox (needs GCP_PROJECT_ID)"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
