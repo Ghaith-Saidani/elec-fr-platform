@@ -12,6 +12,7 @@ credentials*.json
 
 # Terraform (state can contain sensitive values)
 **/.terraform/
+*.tfplan
 *.tfstate
 *.tfstate.*
 *.tfvars

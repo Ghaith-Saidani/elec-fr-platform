@@ -1,0 +1,1 @@
+"""French electricity data platform."""
