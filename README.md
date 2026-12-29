@@ -4,7 +4,9 @@ Daily French electricity data platform: ingestion, modelling, next-day demand fo
 
 [![Daily pipeline](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml/badge.svg)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml)
 
-**Status:** phase 4 of 6 (forecast). See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
+![The dashboard: forecast for tomorrow](docs/images/dashboard.jpg)
+
+**Status:** phase 5 of 6 (dashboard). See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
 
 **Reports**, with what was built, why, and the measured results:
 
@@ -13,6 +15,7 @@ Daily French electricity data platform: ingestion, modelling, next-day demand fo
 - [Phase 2, dbt models](docs/reports/phase-2-dbt.md)
 - [Phase 3, orchestration](docs/reports/phase-3-orchestration.md)
 - [Phase 4, demand forecast](docs/reports/phase-4-forecast.md)
+- [Phase 5, dashboard](docs/reports/phase-5-dashboard.md)
 
 ## Development
 
@@ -119,6 +122,16 @@ Average error per hour. The model was chosen on 2025, and 2026 was kept for the 
 **The model does not really beat RTE.** RTE's forecast is about 1 GW lower than consolidated demand, and removing this offset puts RTE ahead. On the real-time data of November and December 2026, RTE wins without any correction: 887 MW against 1,242 MW. [Details](docs/reports/phase-4-forecast.md).
 
 Live forecasts are stored with the time they were made and never rewritten. They are on the [`data` branch](https://github.com/Ghaith-Saidani/elec-fr-platform/tree/data), with the backtest in a separate folder.
+
+## Dashboard
+
+A Streamlit page in French and English: tomorrow's forecast, its results compared with RTE, and the generation mix. It reads the public files of the `data` branch, so it needs no Google login. It has its own small environment:
+
+```powershell
+py -3.12 -m venv .dashboard-venv
+.dashboard-venv\Scripts\pip install -r dashboard\requirements.txt
+.dashboard-venv\Scripts\streamlit run dashboard\app.py
+```
 
 ## Orchestration
 

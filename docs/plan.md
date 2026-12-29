@@ -50,6 +50,9 @@ One pull request per phase.
 - **Two versions of RTE's forecast**: as published, and with its usual offset removed. The second one is the fair opponent.
 - **The first forecast of a day is final.** Later runs never rewrite it, and missed days are not filled in.
 - **The dashboard reads files, not BigQuery.** They are in `dashboard/` on the `data` branch, so the public app needs no Google login.
+- **The dashboard has its own requirements.** The public app does not install Airflow, dbt or BigQuery.
+- **Live forecasts and the backtest never share a chart.** Each section says which one it shows.
+- **Paris time is written by Python**, never converted by the browser, so clock changes and foreign visitors see the right hours.
 
 ## Data facts found in phase 4
 
