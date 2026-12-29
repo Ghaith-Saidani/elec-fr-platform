@@ -6,7 +6,7 @@ Daily French electricity data platform: ingestion, modelling, next-day demand fo
 
 ![The dashboard: forecast for tomorrow](docs/images/dashboard.jpg)
 
-**Status:** phase 5 of 6 (dashboard). See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
+**Status:** phase 5 of 6 (dashboard). The dashboard runs locally; its public deployment is pending. See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
 
 **Reports**, with what was built, why, and the measured results:
 
