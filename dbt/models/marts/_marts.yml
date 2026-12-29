@@ -1,0 +1,116 @@
+# The contracts make the build fail if a column or a type changes, because the forecast and the
+# dashboard read these tables.
+models:
+  - name: fct_demand_hourly
+    description: >
+      One row per hour (UTC) from January 2024 to the end of tomorrow. Demand, its two benchmarks
+      and the features known the day before. Hours to come have no demand yet.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: hour_utc
+        data_type: timestamp
+        description: Hour, in UTC. Key of the table.
+        data_tests: [unique, not_null]
+      - name: local_time
+        data_type: datetime
+        description: Time on the clock in Paris. Not unique, because one hour repeats in autumn.
+        data_tests: [not_null]
+      - name: local_date
+        data_type: date
+        description: Date in Paris.
+      - name: local_hour
+        data_type: int64
+        description: Hour of the day in Paris, 0 to 23.
+      - name: local_weekday
+        data_type: int64
+        description: Day of the week in Paris, from 1 (Monday) to 7 (Sunday).
+      - name: local_month
+        data_type: int64
+        description: Month in Paris, 1 to 12.
+      - name: is_holiday
+        data_type: bool
+        description: True on public holidays of mainland France.
+      - name: data_status
+        data_type: string
+        description: >
+          Reliability of the éco2mix row (`real_time`, `consolidated` or `final`). Null if the
+          source has no row for the hour.
+      - name: demand_mw
+        data_type: float64
+        description: Average demand of the hour, in MW. This is what the model predicts.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 25000, max_value: 105000}
+      - name: baseline_mw
+        data_type: float64
+        description: Naive forecast, in MW. Demand at the same clock time seven days earlier.
+      - name: rte_forecast_mw
+        data_type: float64
+        description: RTE's day-ahead forecast, in MW.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 25000, max_value: 105000}
+      - name: temperature_forecast_c
+        data_type: float64
+        description: National temperature as it was forecast two days ahead, in °C.
+        data_tests:
+          - not_null:
+              config:
+                where: hour_utc >= '2024-01-20 12:00:00+00'
+
+  - name: fct_generation_daily
+    description: >
+      One row per complete day in Paris. Average power by source, for the energy mix of the
+      dashboard. Multiply by 24 and divide by 1,000 to get GWh.
+    config:
+      contract: {enforced: true}
+    data_tests:
+      # Demand = generation + imports - pumping. RTE's own rounding leaves a small gap.
+      - dbt_utils.expression_is_true:
+          name: generation_matches_demand
+          arguments:
+            expression: >
+              abs(nuclear_mw + gas_mw + coal_mw + oil_mw + hydro_mw + wind_mw + solar_mw
+              + bioenergy_mw + pumped_storage_mw + net_imports_mw - demand_mw) < 1000
+    columns:
+      - name: local_date
+        data_type: date
+        description: Date in Paris. Key of the table.
+        data_tests: [unique, not_null]
+      - name: demand_mw
+        data_type: float64
+        description: Average demand, in MW.
+      - name: nuclear_mw
+        data_type: float64
+        description: Average nuclear generation, in MW.
+      - name: gas_mw
+        data_type: float64
+        description: Average gas generation, in MW.
+      - name: coal_mw
+        data_type: float64
+        description: Average coal generation, in MW.
+      - name: oil_mw
+        data_type: float64
+        description: Average oil generation, in MW.
+      - name: hydro_mw
+        data_type: float64
+        description: Average hydro generation, in MW.
+      - name: wind_mw
+        data_type: float64
+        description: Average wind generation, in MW.
+      - name: solar_mw
+        data_type: float64
+        description: Average solar generation over the whole day, in MW.
+      - name: bioenergy_mw
+        data_type: float64
+        description: Average generation from biomass, biogas and waste, in MW.
+      - name: pumped_storage_mw
+        data_type: float64
+        description: Average power used for pumping, in MW. Zero or negative.
+      - name: net_imports_mw
+        data_type: float64
+        description: Average imports minus exports, in MW. Negative when France exports.
+      - name: co2_g_per_kwh
+        data_type: float64
+        description: Average of the half-hourly CO2 rates, in grams per kWh generated.

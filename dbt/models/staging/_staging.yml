@@ -1,0 +1,99 @@
+sources:
+  - name: raw
+    description: Tables loaded by `python -m elec_fr`, one integer partition per month.
+    tables:
+      - name: eco2mix
+        description: >
+          French electricity demand and generation every quarter-hour (RTE éco2mix, published by
+          ODRÉ). It also holds the rows of the hours to come, which only have forecasts.
+        config:
+          # Demand arrives within the hour, so the age is a few hours right after the daily
+          # run. More than 24 hours means that a run was missed.
+          freshness:
+            warn_after: {count: 6, period: hour}
+            error_after: {count: 24, period: hour}
+            filter: consommation is not null
+          loaded_at_field: date_heure
+
+      - name: open_meteo
+        description: Temperature forecasts for eight cities, every hour (Open-Meteo).
+        config:
+          # The table goes up to the end of tomorrow. Two days are taken off, so the age is
+          # about 15 hours right after the daily run and 39 hours if a run was missed.
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 36, period: hour}
+          loaded_at_field: timestamp_sub(time, interval 2 day)
+
+models:
+  - name: stg_eco2mix__quarter_hours
+    description: >
+      One row per quarter-hour (UTC), with English names. Demand and generation are null at :15
+      and :45 in consolidated and final data, and for the hours to come. On autumn clock-change
+      days, 00:00-00:45 UTC is missing from the source.
+    columns:
+      - name: measured_at
+        description: Start of the quarter-hour, in UTC.
+        data_tests: [unique, not_null]
+      - name: data_status
+        description: How reliable the row is. RTE replaces real-time data with consolidated, then final data.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [real_time, consolidated, final]
+      - name: demand_mw
+        description: Electricity demand of mainland France, in MW.
+      - name: rte_day_ahead_forecast_mw
+        description: Demand forecast published by RTE the day before, in MW.
+        data_tests: [not_null]
+      - name: nuclear_mw
+        description: Nuclear generation, in MW.
+      - name: gas_mw
+        description: Gas generation, in MW.
+      - name: coal_mw
+        description: Coal generation, in MW.
+      - name: oil_mw
+        description: Oil generation, in MW.
+      - name: hydro_mw
+        description: Hydro generation, in MW.
+      - name: wind_mw
+        description: Wind generation, onshore and offshore, in MW.
+      - name: solar_mw
+        description: Solar generation, in MW.
+      - name: bioenergy_mw
+        description: Generation from biomass, biogas and waste, in MW.
+      - name: pumped_storage_mw
+        description: Power used to pump water back into reservoirs, in MW. Zero or negative.
+      - name: net_imports_mw
+        description: Imports minus exports, in MW. Negative when France exports.
+      - name: co2_g_per_kwh
+        description: CO2 emitted per kWh generated in France, in grams.
+
+  - name: stg_open_meteo__city_hours
+    description: >
+      One row per city and hour (UTC), up to the end of tomorrow. The latest temperature of the
+      source is left out on purpose, because it was not known the day before.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hour_utc, city]
+    columns:
+      - name: hour_utc
+        description: Hour, in UTC.
+        data_tests: [not_null]
+      - name: city
+        description: City name, as in the `city_weights` seed.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('city_weights')
+                field: city
+      - name: temperature_forecast_c
+        description: >
+          Temperature at 2 m in °C, as it was forecast two days ahead. Null before 20 January 2024
+          at 12:00 UTC, when the Open-Meteo archive starts.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: -30, max_value: 50}
