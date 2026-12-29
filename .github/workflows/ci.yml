@@ -39,6 +39,20 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -m "not sandbox"
 
+  dag:
+    # Airflow is installed apart from the project, so it has its own job.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-airflow.txt
+      - run: pip install -r requirements-airflow.txt
+      - run: pytest tests/dags
+
   terraform:
     runs-on: ubuntu-latest
     timeout-minutes: 5

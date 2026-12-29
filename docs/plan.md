@@ -22,7 +22,7 @@ One pull request per phase.
 | BigQuery sandbox | No DML, no streaming | Replace whole months instead of using `MERGE` |
 | éco2mix (ODRÉ) | 50,000 calls a month per dataset | Not a concern |
 | [Open-Meteo](https://open-meteo.com/en/terms) | 10,000 calls a day, 300,000 a month, non-commercial | Attribution required |
-| [GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) | Cron stops after 60 days without repository activity | Watch data freshness |
+| [GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) | Cron stops after 60 days without repository activity | If it stops, enable it again: the next run fills the gap |
 | [Streamlit Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app) | Sleeps after 12 hours without traffic | Screenshot in the README |
 
 ## Decisions
@@ -34,7 +34,10 @@ One pull request per phase.
 - **RTE's day-ahead forecast as a second benchmark**, next to the naive baseline.
 - **Keyless login.** GitHub Actions gets a short-lived Google token (Workload Identity Federation), so no key is stored.
 
-- **The archive is the reference, BigQuery is a copy.** Reloading a month does not extend a table's 60-day life, so `load --rebuild` recreates the tables from the archive.
+- **The archive is the reference, BigQuery is a copy.** Reloading a month does not extend a table's 60-day life, so the daily run recreates the tables from the archive when they have less than 15 days left.
+- **Refresh since the last run.** The daily run starts from the last archived month, so a long stop leaves no hole.
+- **Publish last.** The archive is pushed only after the dbt tests pass. A failed run is simply done again from the previous archive.
+- **Two environments.** Airflow and dbt need different versions of the same libraries, so the DAG calls the project through its own virtual environment.
 - **Refresh until final.** The daily run downloads again every éco2mix month that RTE has not declared final, so late corrections are picked up without a fixed look-back.
 - **Eight cities stand for all regions.** Each city is weighted by the population of the regions around it, not by its own.
 - **Demand is the average of :00 and :30**, in history and in real time, and null if one is missing.

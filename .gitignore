@@ -25,3 +25,7 @@ logs/
 
 # Local data
 /data/
+
+# Airflow
+.airflow/
+.airflow-venv/
