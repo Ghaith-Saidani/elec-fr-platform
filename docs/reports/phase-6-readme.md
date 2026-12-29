@@ -6,7 +6,7 @@
 
 The README now explains the project in one minute, in English and in French. Setup details moved to a separate guide. Every number in both READMEs was recomputed or traced to a measurement, the setup was tried from a fresh clone, and the repository was searched for secrets. The audit found small problems, all fixed except two, listed below.
 
-**Two goals of the plan are not proven yet**: three scheduled runs in a row, and the public dashboard link.
+**One goal of the plan is not proven yet**: three scheduled runs in a row. The dashboard went online after this audit.
 
 ## What was built
 
@@ -80,13 +80,12 @@ The Google project number and the address of the service account are visible in 
 | The link to the Licence Ouverte led to the home page of another site, in the dashboard and in the archive's README | Replaced by the page of the licence on data.gouv.fr |
 | Two texts of the dashboard were never used | Removed |
 | Some comments and help texts were out of date: `renew`, the scope of `Warehouse`, the content of the archive, the "at least two days" rule, which is about demand only | Corrected |
-| The phase 5 documents read as if the app were online | They now say that the deployment is pending |
+| The phase 5 documents read as if the app were online | They said that it was pending, until the deployment on 29 December |
 | The guide did not say how to fill the tables of a new project | `renew` is now the first step after getting the archive |
 | Windows blocked `sqlfluff.exe` in the new environment | `python -m sqlfluff` works, and the guide says so |
 
 ## Known limits
 
 - **No scheduled run has happened yet.** The first is due on 29 December at 16:17, Paris time.
-- **The dashboard has no public link yet.** One line of each README will change when it is online.
 - **Old commits remain under pull requests 1 to 3.** They date from before a cleanup of the history and are not part of `main`. Only GitHub's support can delete them.
 - **The first separate script disagreed on one hour a year.** The cause was in the script, not in the project: it read the repeated autumn hour the wrong way. This hour is a good place to look when two calculations differ.
