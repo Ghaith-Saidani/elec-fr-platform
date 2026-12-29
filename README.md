@@ -2,12 +2,12 @@
 
 **English** · [Français](README.fr.md)
 
-A data platform that forecasts French electricity demand for the next day. Every day, it collects public data, transforms it in BigQuery, forecasts each hour of tomorrow and prepares the files of a dashboard. It costs 0 €.
+A data platform that forecasts French electricity demand for the next day. Every day, it collects public data, transforms it in BigQuery, forecasts each hour of tomorrow and publishes a live dashboard. It costs 0 €.
 
 [![CI](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/ci.yml)
 [![Daily pipeline](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml/badge.svg)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml)
 
-> **Live dashboard:** deployment pending. For now, it [runs locally](docs/running.md#dashboard).
+> **Live dashboard:** [elec-fr-platform.streamlit.app](https://elec-fr-platform.streamlit.app/?lang=en). After 12 hours without a visit it sleeps: click the button to wake it.
 
 <img src="docs/images/dashboard.jpg" alt="The dashboard: tomorrow's demand forecast, with its peak, its average and the change from last week" width="620">
 

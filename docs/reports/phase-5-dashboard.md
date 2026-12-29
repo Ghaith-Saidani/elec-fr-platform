@@ -6,7 +6,7 @@
 
 A one-page Streamlit app shows tomorrow's forecast, how good the model is, and how French electricity is generated. It is in French and English, and reads public files only: no database, no login, no secret.
 
-**It is not online yet.** The code is merged and runs locally. The deployment on Streamlit Community Cloud is pending, so there is no public link, and the start-up time there has not been measured.
+**It is online: [elec-fr-platform.streamlit.app](https://elec-fr-platform.streamlit.app).** It runs on the free plan of Streamlit Community Cloud, from the `main` branch, with Python 3.12 and no secret. A merge into `main` updates it.
 
 ![The dashboard](../images/dashboard.jpg)
 
@@ -67,6 +67,7 @@ py -3.12 -m venv .dashboard-venv
 | Displayed numbers against a separate calculation from the raw files, without the app's code | Equal: peak, average and weekly change of the forecast, all eight average errors with their percentages, and the generation mix of two days |
 | Desktop and phone width, light and dark, French and English | Looked at in a browser. Two problems found and fixed, below |
 | Live results, old data and failed downloads | Looked at with made-up files, because the real data has none of these yet |
+| Public link, in a new browser without a login | The whole page loads in French and in English. The peak and the average of the forecast are equal to the published file |
 | Tests | 30 pass in about 10 seconds. The CI job takes 36 seconds with the installation |
 
 ## Measured results
@@ -75,6 +76,7 @@ py -3.12 -m venv .dashboard-venv
 |---|---|
 | Files read per refresh | 9 files, 376 kB |
 | Download and preparation | 1.4 to 1.8 s on a home connection |
+| First deployment, from the click to the page with its data | Less than one minute |
 | Memory of the server after a few visits | 182 MB on Windows. Streamlit's documentation gives at least 690 MB per app on Community Cloud |
 
 ## Problems and solutions
@@ -89,8 +91,7 @@ py -3.12 -m venv .dashboard-venv
 
 ## Known limits
 
-- **The app is not deployed yet.** It has only been tested locally and in CI.
-- **Once online, it will sleep after 12 hours without a visit**, and the next visitor will have to wake it.
+- **The app sleeps after 12 hours without a visit**, and the next visitor has to wake it. The time this takes has not been measured.
 - **Live results start on 30 December 2026.** Under two weeks of hours, the page says that this is too few to conclude.
 - **Live scores cover the last 31 days**, not the whole history.
 - **The backtest does not move.** It stops on 28 December 2026 until it is run again by hand.

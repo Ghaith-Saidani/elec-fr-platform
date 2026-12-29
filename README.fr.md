@@ -2,12 +2,12 @@
 
 [English](README.md) · **Français**
 
-Une plateforme de données qui prévoit la consommation d'électricité en France pour le lendemain. Chaque jour, elle collecte des données publiques, les transforme dans BigQuery, prévoit chaque heure du lendemain et prépare les fichiers d'un tableau de bord. Elle coûte 0 €.
+Une plateforme de données qui prévoit la consommation d'électricité en France pour le lendemain. Chaque jour, elle collecte des données publiques, les transforme dans BigQuery, prévoit chaque heure du lendemain et publie un tableau de bord en ligne. Elle coûte 0 €.
 
 [![CI](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/ci.yml)
 [![Pipeline quotidien](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml/badge.svg)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml)
 
-> **Tableau de bord en ligne :** déploiement à venir. Pour l'instant, il [se lance en local](docs/running.md#dashboard).
+> **Tableau de bord en ligne :** [elec-fr-platform.streamlit.app](https://elec-fr-platform.streamlit.app/?lang=fr). Après 12 heures sans visite, il se met en veille : un bouton permet de le réveiller.
 
 <img src="docs/images/dashboard.jpg" alt="Le tableau de bord : prévision pour le lendemain, avec le pic, la moyenne et l'écart avec la semaine précédente" width="620">
 

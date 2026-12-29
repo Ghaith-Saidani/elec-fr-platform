@@ -21,7 +21,7 @@ Each phase was built on its own branch. Small fixes and reports sometimes came i
 | [2. dbt](reports/phase-2-dbt.md) | Done |
 | [3. Orchestration](reports/phase-3-orchestration.md) | **Built, not proven yet.** Runs started by hand succeed. The three scheduled runs in a row are still to come: the first is due on 29 December at 16:17, Paris time |
 | [4. Forecast](reports/phase-4-forecast.md) | Done. The model beats the baseline, and does not really beat RTE. No live forecast has been scored yet |
-| [5. Dashboard](reports/phase-5-dashboard.md) | **Built, not online yet.** It works locally. The public link needs a deployment on Streamlit Community Cloud |
+| [5. Dashboard](reports/phase-5-dashboard.md) | Done. The [public link](https://elec-fr-platform.streamlit.app) works without a login |
 | [6. README](reports/phase-6-readme.md) | Done. Numbers were recomputed or traced to a report |
 
 To check the scheduled runs, run `gh run list --workflow daily.yml --event schedule --limit 3`: the three lines must say `success`.
