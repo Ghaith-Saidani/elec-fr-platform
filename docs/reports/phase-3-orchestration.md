@@ -1,6 +1,6 @@
 # Phase 3 report: orchestration
 
-29 December 2026. Code: `phase-3-airflow` branch.
+29 December 2026. Code: [pull request 6](https://github.com/Ghaith-Saidani/elec-fr-platform/pull/6), with a fix in [pull request 7](https://github.com/Ghaith-Saidani/elec-fr-platform/pull/7).
 
 ## Summary
 
@@ -80,6 +80,44 @@ Measured on 29 December 2026 in Docker, with the Airflow scheduler and interface
 
 The latest demand value was 27 minutes old when it was ingested, far from the 6-hour warning.
 
+## Results on GitHub Actions
+
+Both runs were started by hand on 29 December 2026.
+
+| Task | [First run](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/runs/52421657165) | [Second run](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/runs/52422135530) |
+|---|---|---|
+| `renew_raw` | 3 s | 3 s |
+| `ingest` | 33 s, two files changed | 28 s, one file changed |
+| `check_freshness` | 8 s | 9 s |
+| `build_models` | 51 s, 51 steps passed | 48 s, 51 steps passed |
+| `publish_archive` | 1 s, pushed | 2 s, pushed |
+| **Whole DAG** | **100 s** | **94 s** |
+| Whole job, with the installation | 2 min 49 s | 2 min 31 s |
+
+**Safe to repeat.** After the second run, no table had a duplicate row and `fct_demand_hourly` was identical. Two small differences were explained:
+
+- Open-Meteo had updated 30 values of its latest temperature, which no model uses. The forecast column used for training was identical.
+- 20 values of `fct_generation_daily` differed by less than 0.00000000001 MW, which is rounding noise in averages.
+
+**Fresh.** After the first run, the latest demand value in BigQuery was from 00:45 UTC, for a run at 01:02 UTC.
+
+**A failure is visible.** The very [first run](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/runs/52420593809) failed: three attempts of `check_freshness`, then a red workflow. Nothing was built or published. The cause is in the table of problems below.
+
+**No overlap.** A run that GitHub had delayed by 13 minutes started just before another one. The second waited, as intended. The delayed run was on the old code and was cancelled.
+
+## Raw rebuild
+
+January 2024 was removed from `raw.eco2mix` on purpose. `renew` found the gap and rebuilt both tables from the archive in 6 min 30 s, on a slow home connection. An earlier rebuild took about 2 min 30 s.
+
+| Table | Rows | Content compared with before the test | New expiry |
+|---|---|---|---|
+| `raw.eco2mix` | 105,008 | identical | 27 February 2027 |
+| `raw.open_meteo` | 210,240 | identical | 27 February 2027 |
+
+The rebuild caused by a close expiry date was not seen for real. It uses the same code, and a unit test covers the date rule.
+
+## Behaviour of `airflow dags test`
+
 Small test DAGs checked how `airflow dags test` behaves:
 
 | Case | Result |
@@ -93,6 +131,7 @@ Small test DAGs checked how `airflow dags test` behaves:
 |---|---|
 | Airflow takes a command that ends in `.sh` for the name of a template file, so the publishing task would have failed every time | Add a space after the command. A test checks every task |
 | After a stop of several weeks, the daily run only looked at the last ten days, so the months in between would have stayed empty for good | Start from the last archived month. A test covers a three-month stop |
+| The first run on GitHub failed: `dbt source freshness` needs the packages that only the next task installed. Local tests missed it because the packages were already in the folder | Install them in `check_freshness`, and test from a clean clone |
 | `raw` tables expire after 60 days | `renew_raw` rebuilds them with 15 days to spare |
 | Every code change meant rebuilding the Docker image, about 10 minutes on a slow connection | Mount the source code into the container |
 
