@@ -1,6 +1,6 @@
 # Phase 4 report: demand forecast
 
-29 December 2026. Code: pull request PRLINK.
+29 December 2026. Code: [pull request 9](https://github.com/Ghaith-Saidani/elec-fr-platform/pull/9).
 
 ## Summary
 
@@ -193,7 +193,7 @@ An ordinary day therefore adds about 30 to 100 kB of files before Git's compress
 | `compare` | 27 s |
 | `backtest`, one year | 39 to 44 s |
 
-RUNS
+The runs on GitHub Actions are added after the merge.
 
 ## Technology choices
 
