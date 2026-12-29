@@ -1,6 +1,6 @@
 # Phase 6 report: README and audit
 
-29 December 2026. Code: pull request PRNUM.
+29 December 2026. Code: [pull request 13](https://github.com/Ghaith-Saidani/elec-fr-platform/pull/13).
 
 ## Summary
 
@@ -56,9 +56,9 @@ The guide was followed in an empty folder, on Windows, with the existing Google 
 | `dbt deps`, `dbt source freshness`, `dbt show` | Pass |
 | `renew` | Tables complete, nothing to do |
 | `terraform init` without the state, then `validate` | Valid. The first download failed on the network, the second worked |
-DOCKERROW
+| Docker image, then the whole DAG with `airflow dags test` | Success in 97 s: 51 dbt steps passed, the stored forecast was kept, nothing was pushed |
 
-Not tried: `terraform apply` on a new project, because it would create cloud resources.
+The image takes about 8 minutes to build on this connection. Not tried: `terraform apply` on a new project, because it would create cloud resources, and the Airflow interface, already tested in [phase 3](phase-3-orchestration.md).
 
 ### Privacy and links
 
