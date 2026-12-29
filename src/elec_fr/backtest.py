@@ -4,6 +4,8 @@ For every day, the model is trained again on the days before the cutoff, exactly
 daily run. Nothing is split at random: the training data is always older than the forecast.
 """
 
+from datetime import date
+
 import pandas as pd
 
 from elec_fr.features import LAST_KNOWN, build_features, by_day_and_hour
@@ -34,7 +36,7 @@ def train_and_predict(hours, features, target, last_training_day, make_model=Hou
 
 
 def backtest(
-    hours: pd.DataFrame, first: str, last: str, retrain="D", make_model=HourlyRidge
+    hours: pd.DataFrame, first: date | str, last: date | str, retrain="D", make_model=HourlyRidge
 ) -> pd.DataFrame:
     """Forecast every hour from `first` to `last` (local dates). Return forecasts and demand.
 
