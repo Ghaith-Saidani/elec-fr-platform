@@ -40,8 +40,10 @@ with DAG(
     # First, because ingesting into a missing table would create it with recent months only.
     renew_raw = task("renew_raw", f"{BIN}/python -m elec_fr renew", 15)
     ingest = task("ingest", f"{BIN}/python -m elec_fr daily --load", 15)
-    check_freshness = task("check_freshness", f"{BIN}/dbt source freshness", 5, "dbt")
-    build_models = task("build_models", f"{BIN}/dbt deps && {BIN}/dbt build", 15, "dbt")
+    check_freshness = task(
+        "check_freshness", f"{BIN}/dbt deps && {BIN}/dbt source freshness", 5, "dbt"
+    )
+    build_models = task("build_models", f"{BIN}/dbt build", 15, "dbt")
     # The forecast task goes here: it reads the marts and writes to the archive.
     publish_archive = task("publish_archive", "bash scripts/publish_archive.sh", 5)
 
