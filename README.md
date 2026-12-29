@@ -82,7 +82,7 @@ Small files that can be read without a login. Times are in UTC, except `local_ti
 
 ## Sources and licences
 
-- **éco2mix**: RTE, published by [ODRÉ](https://odre.opendatasoft.com/), [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/).
+- **éco2mix**: RTE, published by [ODRÉ](https://odre.opendatasoft.com/), [Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0).
 - **Weather data by [Open-Meteo.com](https://open-meteo.com/)**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Changes made: columns selected, one row kept per timestamp, text converted to numbers, one temperature column renamed.
