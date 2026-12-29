@@ -1,6 +1,6 @@
 # Phase 4 report: demand forecast
 
-29 December 2026. Code: [pull request 9](https://github.com/Ghaith-Saidani/elec-fr-platform/pull/9).
+29 December 2026. Code: [pull request 9](https://github.com/Ghaith-Saidani/elec-fr-platform/pull/9), with a fix and the run results in [pull request 10](https://github.com/Ghaith-Saidani/elec-fr-platform/pull/10).
 
 ## Summary
 
@@ -193,7 +193,20 @@ An ordinary day therefore adds about 30 to 100 kB of files before Git's compress
 | `compare` | 27 s |
 | `backtest`, one year | 39 to 44 s |
 
-The runs on GitHub Actions are added after the merge.
+### Results on GitHub Actions
+
+Both runs were started by hand on 29 December 2026, after the merge.
+
+| | [First run](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/runs/52427259189) | [Second run](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/runs/52427702317) |
+|---|---|---|
+| `forecast` task | 7 s, 24 hours stored for 30 December | 7 s, "already stored, first version kept" |
+| Forecast file | Created | Identical, byte for byte |
+| Whole DAG | 103 s | 100 s |
+| Whole job, with the installation | 2 min 56 s | 2 min 32 s |
+
+- The forecast was made at 02:45 in Paris, and all 24 values are equal to those of a run on another computer ten minutes earlier.
+- RTE's forecast for 30 December was not published yet, so its column is empty for that day.
+- The dashboard files were read back from GitHub without a login.
 
 ## Technology choices
 
@@ -215,7 +228,7 @@ No model file is stored: one training takes less than a tenth of a second, so th
 | Windows Smart App Control blocked scikit-learn 1.10.0 on this computer | Version 1.8.0 loads normally, and is pinned. The protection was not touched |
 | A missing hour filled with an average of its neighbours could take a value from after the cutoff | Use the hour before only. A test covers the last hour before the cutoff |
 | The candidate "without weather" still contained the raw temperature | Fixed before the comparison above |
-| Averages computed again differ by tiny amounts, which would rewrite old files | Round to 0.1 MW before comparing |
+| Averages computed again differ by tiny amounts, which would rewrite old files | Round to 0.1 MW before comparing. The second run on GitHub showed that values exactly halfway, such as 69,759.75, still changed side. The noise is now removed first, and a test covers it |
 
 ## Known limits
 
