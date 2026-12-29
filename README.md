@@ -2,13 +2,16 @@
 
 Daily French electricity data platform: ingestion, modelling, next-day demand forecast and dashboard.
 
-**Status:** phase 2 of 6 (dbt models). See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
+[![Daily pipeline](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml/badge.svg)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml)
+
+**Status:** phase 3 of 6 (orchestration). See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
 
 **Reports**, with what was built, why, and the measured results:
 
 - [Phase 0, foundations](docs/reports/phase-0-foundations.md)
 - [Phase 1, ingestion](docs/reports/phase-1-ingestion.md)
 - [Phase 2, dbt models](docs/reports/phase-2-dbt.md)
+- [Phase 3, orchestration](docs/reports/phase-3-orchestration.md)
 
 ## Development
 
@@ -66,8 +69,8 @@ python -m elec_fr backfill --start 2024-01 --end 2024-12
 # Load archived months into BigQuery
 python -m elec_fr load --start 2024-01 --end 2024-12
 
-# At least every 60 days: recreate the tables from the whole archive
-python -m elec_fr load --rebuild
+# Recreate the tables from the whole archive, only if one is incomplete or expires within 15 days
+python -m elec_fr renew
 ```
 
 | Table | One row per | Main columns |
@@ -99,6 +102,35 @@ Error of the two benchmarks that the model will have to beat:
 |---|---|---|
 | 2025 | 3,449 MW (6.41%) | 1,303 MW (2.63%) |
 | 2026, to 28 December | 3,375 MW (6.38%) | 1,316 MW (2.61%) |
+
+## Orchestration
+
+One Airflow DAG runs the whole pipeline every day at 16:17, Paris time:
+
+```mermaid
+flowchart LR
+    A[renew_raw] --> B[ingest] --> C[check_freshness] --> D[build_models] --> E[publish_archive]
+```
+
+There is no permanent Airflow server, because no free host is dependable enough. GitHub Actions installs Airflow, executes the DAG with `airflow dags test`, and stops. If a task still fails after two retries, the workflow fails.
+
+```powershell
+gh workflow run daily.yml                          # run it now
+gh run list --workflow daily.yml --event schedule  # check the scheduled runs
+gh workflow enable daily.yml                       # if GitHub switched it off (60 days without activity)
+```
+
+The same DAG runs with the full Airflow interface in Docker, using the Google login of this computer. It writes to BigQuery and to `data/`, but never pushes to GitHub.
+
+```powershell
+$env:GCP_PROJECT_ID = "your-project-id"
+docker compose up --build   # then http://localhost:8080
+docker compose down
+```
+
+In the interface, switching the DAG on starts the latest scheduled run.
+
+![The DAG in Airflow, with every task successful](docs/images/airflow-dag.jpg)
 
 ## Data sources
 

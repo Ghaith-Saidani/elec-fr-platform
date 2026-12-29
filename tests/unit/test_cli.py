@@ -79,6 +79,7 @@ def test_failed_load_is_retried_on_the_next_run(tmp_path, fetch):
 def test_daily_covers_recent_and_not_final_months(tmp_path):
     archive.write(tmp_path, "eco2mix", JANUARY, table())
     archive.write(tmp_path, "eco2mix", FEBRUARY, table(nature="Données consolidées"))
+    archive.write(tmp_path, "eco2mix", date(2026, 12, 1), table())
     now = datetime(2026, 12, 31, 6, tzinfo=UTC)
     assert cli.months_to_refresh(tmp_path, now) == [
         ("eco2mix", FEBRUARY),
@@ -86,6 +87,14 @@ def test_daily_covers_recent_and_not_final_months(tmp_path):
         ("open_meteo", date(2026, 12, 1)),
         ("open_meteo", date(2027, 1, 1)),
     ]
+
+
+def test_daily_fills_the_gap_after_a_long_outage(tmp_path):
+    for source in cli.SOURCES:
+        archive.write(tmp_path, source, date(2026, 9, 1), table())
+    now = datetime(2026, 12, 29, 6, tzinfo=UTC)
+    months = [date(2026, month, 1) for month in (9, 10, 11, 12)]
+    assert cli.months_to_refresh(tmp_path, now) == [(s, m) for s in cli.SOURCES for m in months]
 
 
 def test_load_selects_months_and_rebuild_takes_everything(tmp_path):
@@ -124,3 +133,21 @@ def test_load_table_converts_types():
     assert fields["date_heure"] == ("TIMESTAMP", "REQUIRED")
     assert fields["consommation"] in {("INT64", "NULLABLE"), ("INTEGER", "NULLABLE")}
     assert fields["month_key"][1] == "REQUIRED"
+
+
+@pytest.mark.parametrize(
+    ("expiry", "months", "expected"),
+    [
+        (datetime(2027, 2, 26, tzinfo=UTC), {"202401"}, False),
+        (datetime(2027, 1, 5, tzinfo=UTC), {"202401"}, True),  # expires within 15 days
+        (None, set(), True),  # table already gone
+        (datetime(2027, 2, 26, tzinfo=UTC), {"202402"}, True),  # an earlier rebuild was cut short
+    ],
+)
+def test_raw_is_renewed_only_when_needed(tmp_path, monkeypatch, expiry, months, expected):
+    monkeypatch.setattr(cli, "SOURCES", {"eco2mix": None})
+    archive.write(tmp_path, "eco2mix", JANUARY, table())
+    warehouse = create_autospec(cli.Warehouse, instance=True)
+    warehouse.expiry.return_value = expiry
+    warehouse.months.return_value = months
+    assert cli.needs_renewal(tmp_path, warehouse, NOW) is expected

@@ -1,0 +1,72 @@
+name: Daily pipeline
+
+on:
+  schedule:
+    # Off-peak minute: GitHub delays jobs most at the start of an hour.
+    - cron: "17 16 * * *"
+      timezone: Europe/Paris
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the archive to the data branch
+  id-token: write # keyless Google login
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  run-dag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GCP_PROJECT_ID: elec-fr-platform
+      ELEC_FR_HOME: ${{ github.workspace }}
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+      PUBLISH_ARCHIVE: "true"
+      AIRFLOW_HOME: ${{ github.workspace }}/.airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/dags
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: data
+          path: data
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements-airflow.txt
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/1093977498999/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: elec-fr-pipeline@elec-fr-platform.iam.gserviceaccount.com
+      - name: Install the project and Airflow in separate environments
+        run: |
+          (python -m venv .venv && .venv/bin/pip install --quiet ".[dbt]") &
+          project=$!
+          python -m venv .airflow-venv
+          .airflow-venv/bin/pip install --quiet -r requirements-airflow.txt
+          wait $project
+      - name: Set the commit author
+        run: |
+          git -C data config user.name "Ghaith Saidani"
+          git -C data config user.email "100580313+Ghaith-Saidani@users.noreply.github.com"
+      - name: Run the DAG
+        id: dag
+        run: |
+          .airflow-venv/bin/airflow db migrate > /dev/null
+          .airflow-venv/bin/airflow dags test elec_fr_daily
+      - name: Show the state of each task on the run page
+        if: always() && steps.dag.outcome != 'skipped'
+        run: |
+          airflow=.airflow-venv/bin/airflow
+          run_id=$($airflow dags list-runs elec_fr_daily -o json | jq -r '.[0].run_id')
+          $airflow tasks states-for-dag-run elec_fr_daily "$run_id" -o json | jq -r '
+            "| Task | State | Start (UTC) | End (UTC) |", "|---|---|---|---|",
+            (sort_by(.start_date)[]
+              | "| \(.task_id) | \(.state) | \(.start_date[11:19]) | \(.end_date[11:19]) |")
+          ' >> "$GITHUB_STEP_SUMMARY"

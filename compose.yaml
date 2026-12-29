@@ -1,0 +1,27 @@
+# Local Airflow: docker compose up --build, then http://localhost:8080
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    command: standalone
+    ports:
+      - "127.0.0.1:8080:8080" # this computer only, because there is no password
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      ELEC_FR_HOME: /opt/elec-fr
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:?set it to your Google Cloud project}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google.json
+      DBT_PROFILES_DIR: /opt/elec-fr/dbt
+      DBT_TARGET_PATH: /tmp/dbt-target
+      DBT_LOG_PATH: /tmp/dbt-logs
+      PUBLISH_ARCHIVE: "false" # a local run never pushes to GitHub
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./src:/opt/elec-fr/src:ro
+      - ./dbt:/opt/elec-fr/dbt
+      - ./scripts:/opt/elec-fr/scripts:ro
+      - ./data:/opt/elec-fr/data
+      # Google login of this computer, read-only and never copied into the image.
+      - ${GOOGLE_LOGIN:-${APPDATA:-}/gcloud/application_default_credentials.json}:/run/secrets/google.json:ro
