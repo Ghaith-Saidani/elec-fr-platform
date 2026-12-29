@@ -1,0 +1,49 @@
+models:
+  - name: int_demand_hourly
+    description: >
+      One row per hour (UTC) present in éco2mix. Hourly values are the average of :00 and :30,
+      or null if one of them is missing.
+    columns:
+      - name: hour_utc
+        description: Hour, in UTC.
+        data_tests: [unique, not_null]
+      - name: data_status
+        description: Reliability of the hour (`real_time`, `consolidated` or `final`).
+      - name: demand_mw
+        description: Average demand of the hour, in MW.
+      - name: rte_forecast_mw
+        description: Average of RTE's day-ahead forecast for the hour, in MW.
+
+  - name: int_temperature_hourly
+    description: >
+      One row per hour (UTC). National temperature forecast two days ahead, weighted by
+      population. Null if a city is missing.
+    columns:
+      - name: hour_utc
+        description: Hour, in UTC.
+        data_tests: [unique, not_null]
+      - name: temperature_forecast_c
+        description: Weighted temperature forecast, in °C.
+
+  - name: int_hours
+    description: >
+      One row per hour (UTC), without gaps, with its French calendar. All the clock-change logic
+      is here.
+    columns:
+      - name: hour_utc
+        description: Hour, in UTC.
+        data_tests: [unique, not_null]
+      - name: local_time
+        description: Time on the clock in Paris. One hour appears twice in autumn, one never in spring.
+      - name: local_date
+        description: Date in Paris.
+      - name: local_hour
+        description: Hour of the day in Paris, 0 to 23.
+      - name: local_weekday
+        description: Day of the week in Paris, from 1 (Monday) to 7 (Sunday).
+      - name: local_month
+        description: Month in Paris, 1 to 12.
+      - name: is_holiday
+        description: True on public holidays of mainland France.
+      - name: same_hour_last_week_utc
+        description: UTC time of the same clock time seven days earlier.

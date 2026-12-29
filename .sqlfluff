@@ -1,0 +1,10 @@
+[sqlfluff]
+dialect = bigquery
+templater = jinja
+max_line_length = 100
+# ST06 wants simple columns before calculated ones. Here columns follow their meaning.
+exclude_rules = ST06
+
+[sqlfluff:templater:jinja]
+# Stand-ins for ref(), source() and var(), so that linting needs neither dbt nor a login.
+apply_dbt_builtins = True

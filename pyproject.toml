@@ -15,7 +15,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2,<10", "pytest-xdist>=3.6,<4", "ruff==0.17.8"]
+dbt = ["dbt-core>=1.12,<1.13", "dbt-bigquery>=1.12,<1.13"]
+dev = ["pytest>=9.2,<10", "pytest-xdist>=3.6,<4", "ruff==0.17.8", "sqlfluff==4.6.1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

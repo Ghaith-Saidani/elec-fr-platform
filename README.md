@@ -2,12 +2,13 @@
 
 Daily French electricity data platform: ingestion, modelling, next-day demand forecast and dashboard.
 
-**Status:** phase 1 of 6 (ingestion). See the [plan and design decisions](docs/plan.md).
+**Status:** phase 2 of 6 (dbt models). See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
 
 **Reports**, with what was built, why, and the measured results:
 
 - [Phase 0, foundations](docs/reports/phase-0-foundations.md)
 - [Phase 1, ingestion](docs/reports/phase-1-ingestion.md)
+- [Phase 2, dbt models](docs/reports/phase-2-dbt.md)
 
 ## Development
 
@@ -16,8 +17,9 @@ Requires Python 3.12. On Windows PowerShell:
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+pip install -e ".[dev,dbt]"
 ruff check .
+sqlfluff lint dbt/models dbt/tests dbt/analyses
 pytest -m "not sandbox"
 ```
 
@@ -72,6 +74,31 @@ python -m elec_fr load --rebuild
 |---|---|---|
 | `raw.eco2mix` | quarter-hour | demand, RTE forecasts, generation by source, CO2 rate |
 | `raw.open_meteo` | city and hour | temperature forecast two days ahead, latest temperature |
+
+## Models
+
+dbt turns `raw` into two tables. Run it from the `dbt` folder, after an ingestion:
+
+```powershell
+$env:GCP_PROJECT_ID = "your-project-id"
+cd dbt
+dbt deps
+dbt source freshness
+dbt build
+dbt show --select benchmark_scores
+```
+
+| Table | One row per | Content |
+|---|---|---|
+| `marts.fct_demand_hourly` | hour | demand, naive baseline, RTE forecast, temperature forecast, French calendar |
+| `marts.fct_generation_daily` | complete day | average power by source, exchanges, CO2 rate |
+
+Error of the two benchmarks that the model will have to beat:
+
+| Year | Same hour last week | RTE day-ahead forecast |
+|---|---|---|
+| 2025 | 3,449 MW (6.41%) | 1,303 MW (2.63%) |
+| 2026, to 28 December | 3,375 MW (6.38%) | 1,316 MW (2.61%) |
 
 ## Data sources
 

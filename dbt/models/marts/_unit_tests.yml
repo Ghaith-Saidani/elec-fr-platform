@@ -1,0 +1,18 @@
+unit_tests:
+  - name: baseline_is_demand_of_the_same_hour_last_week
+    model: fct_demand_hourly
+    given:
+      - input: ref('int_hours')
+        rows:
+          - {hour_utc: "2026-06-08 10:00:00+00", same_hour_last_week_utc: "2026-06-01 10:00:00+00"}
+          - {hour_utc: "2026-06-08 11:00:00+00", same_hour_last_week_utc: "2026-06-01 11:00:00+00"}
+      - input: ref('int_demand_hourly')
+        rows:
+          - {hour_utc: "2026-06-01 10:00:00+00", demand_mw: 45000}
+          - {hour_utc: "2026-06-08 10:00:00+00", demand_mw: 47000}
+      - input: ref('int_temperature_hourly')
+        rows: []
+    expect:
+      rows:
+        - {hour_utc: "2026-06-08 10:00:00+00", demand_mw: 47000, baseline_mw: 45000}
+        - {hour_utc: "2026-06-08 11:00:00+00", demand_mw: null, baseline_mw: null}

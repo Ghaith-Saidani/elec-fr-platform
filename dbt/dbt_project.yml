@@ -1,0 +1,33 @@
+name: elec_fr
+version: "1.0.0"
+config-version: 2
+profile: elec_fr
+
+vars:
+  # First month to read (YYYYMM). CI overrides it to build a small slice.
+  first_month: 202401
+
+models:
+  elec_fr:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  elec_fr:
+    +schema: staging
+    city_weights:
+      +column_types: {city: string, weight: float64}
+    french_public_holidays:
+      +column_types: {holiday_date: date, holiday_name: string}
+    known_demand_gaps:
+      +column_types: {hour_utc: timestamp, reason: string}
+
+flags:
+  send_anonymous_usage_stats: false

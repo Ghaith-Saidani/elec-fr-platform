@@ -37,6 +37,10 @@ One pull request per phase.
 - **The archive is the reference, BigQuery is a copy.** Reloading a month does not extend a table's 60-day life, so `load --rebuild` recreates the tables from the archive.
 - **Refresh until final.** The daily run downloads again every éco2mix month that RTE has not declared final, so late corrections are picked up without a fixed look-back.
 - **Eight cities stand for all regions.** Each city is weighted by the population of the regions around it, not by its own.
+- **Demand is the average of :00 and :30**, in history and in real time, and null if one is missing.
+- **The baseline follows the clock.** It is the same local time seven days earlier. When 02:00 was repeated or skipped a week before, it uses 01:00 UTC in autumn and 00:00 UTC in spring.
+- **Observed temperature stops at `raw`.** No dbt model selects it, and a test checks this.
+- **Only the marts are tables.** Views write nothing. A full build writes 2.48 MB; a year of daily runs and CI is estimated at 15% of the lifetime quota.
 - **Weather stops at tomorrow.** Beyond that, the "two days ahead" forecast does not exist yet and the API returns the latest one instead.
 
 ## Data facts found in phase 1

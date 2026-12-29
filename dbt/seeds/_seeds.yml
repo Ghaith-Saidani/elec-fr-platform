@@ -1,0 +1,32 @@
+seeds:
+  - name: city_weights
+    description: >
+      Population represented by each city. Same values as `CITIES` in `src/elec_fr/open_meteo.py`;
+      a unit test compares the two.
+    columns:
+      - name: city
+        description: City name.
+        data_tests: [unique, not_null]
+      - name: weight
+        description: Population of the regions around the city, in millions.
+        data_tests: [not_null]
+
+  - name: french_public_holidays
+    description: Public holidays of mainland France from 2024 to 2031 (calendrier.api.gouv.fr).
+    columns:
+      - name: holiday_date
+        description: Local date of the holiday.
+        data_tests: [unique, not_null]
+      - name: holiday_name
+        description: French name of the holiday.
+
+  - name: known_demand_gaps
+    description: >
+      Hours without a complete demand in the source, already investigated. Any other gap raises
+      a warning.
+    columns:
+      - name: hour_utc
+        description: Hour, in UTC.
+        data_tests: [unique, not_null]
+      - name: reason
+        description: Why the source has no complete value.

@@ -1,0 +1,107 @@
+unit_tests:
+  - name: half_hour_rule
+    description: Only :00 and :30 count, and an hour with a missing half is null.
+    model: int_demand_hourly
+    given:
+      - input: ref('stg_eco2mix__quarter_hours')
+        rows:
+          - {measured_at: "2026-11-10 10:00:00+00", data_status: real_time, demand_mw: 60000, rte_day_ahead_forecast_mw: 61000}
+          - {measured_at: "2026-11-10 10:15:00+00", data_status: real_time, demand_mw: 99000, rte_day_ahead_forecast_mw: 99000}
+          - {measured_at: "2026-11-10 10:30:00+00", data_status: real_time, demand_mw: 62000, rte_day_ahead_forecast_mw: 63000}
+          - {measured_at: "2026-11-10 11:00:00+00", data_status: real_time, demand_mw: 60000, rte_day_ahead_forecast_mw: 61000}
+          - {measured_at: "2026-11-10 11:30:00+00", data_status: real_time, demand_mw: null, rte_day_ahead_forecast_mw: 63000}
+    expect:
+      rows:
+        - {hour_utc: "2026-11-10 10:00:00+00", demand_mw: 61000, rte_forecast_mw: 62000}
+        - {hour_utc: "2026-11-10 11:00:00+00", demand_mw: null, rte_forecast_mw: 62000}
+
+  - name: weighted_temperature
+    description: Cities count by population, and a missing city or value gives null.
+    model: int_temperature_hourly
+    given:
+      - input: ref('city_weights')
+        rows:
+          - {city: Paris, weight: 3}
+          - {city: Lyon, weight: 1}
+      - input: ref('stg_open_meteo__city_hours')
+        rows:
+          - {hour_utc: "2026-01-10 10:00:00+00", city: Paris, temperature_forecast_c: 4}
+          - {hour_utc: "2026-01-10 10:00:00+00", city: Lyon, temperature_forecast_c: 8}
+          - {hour_utc: "2026-01-10 11:00:00+00", city: Paris, temperature_forecast_c: 4}
+          - {hour_utc: "2026-01-10 11:00:00+00", city: Lyon, temperature_forecast_c: null}
+          - {hour_utc: "2026-01-10 12:00:00+00", city: Paris, temperature_forecast_c: 4}
+    expect:
+      rows:
+        - {hour_utc: "2026-01-10 10:00:00+00", temperature_forecast_c: 5}
+        - {hour_utc: "2026-01-10 11:00:00+00", temperature_forecast_c: null}
+        - {hour_utc: "2026-01-10 12:00:00+00", temperature_forecast_c: null}
+
+  - name: spring_clock_change
+    description: On 29 March 2026 the clock goes from 01:59 to 03:00, so 02:00 does not exist.
+    model: int_hours
+    given:
+      - input: ref('int_demand_hourly')
+        rows: []
+      - input: ref('int_temperature_hourly')
+        rows:
+          - {hour_utc: "2026-03-29 00:00:00+00"}
+          - {hour_utc: "2026-03-29 01:00:00+00"}
+      - input: ref('french_public_holidays')
+        rows: []
+    expect:
+      rows:
+        - {hour_utc: "2026-03-29 00:00:00+00", local_time: "2026-03-29 01:00:00", local_weekday: 7, same_hour_last_week_utc: "2026-03-22 00:00:00+00"}
+        - {hour_utc: "2026-03-29 01:00:00+00", local_time: "2026-03-29 03:00:00", local_weekday: 7, same_hour_last_week_utc: "2026-03-22 02:00:00+00"}
+
+  - name: week_after_spring_clock_change
+    description: 02:00 did not exist a week earlier, so the hour before it is used.
+    model: int_hours
+    given:
+      - input: ref('int_demand_hourly')
+        rows: []
+      - input: ref('int_temperature_hourly')
+        rows:
+          - {hour_utc: "2026-04-05 00:00:00+00"}
+          - {hour_utc: "2026-04-05 01:00:00+00"}
+      - input: ref('french_public_holidays')
+        rows: []
+    expect:
+      rows:
+        - {hour_utc: "2026-04-05 00:00:00+00", local_hour: 2, same_hour_last_week_utc: "2026-03-29 00:00:00+00"}
+        - {hour_utc: "2026-04-05 01:00:00+00", local_hour: 3, same_hour_last_week_utc: "2026-03-29 01:00:00+00"}
+
+  - name: autumn_clock_change
+    description: On 25 October 2026 the clock shows 02:00 twice. Both hours are kept.
+    model: int_hours
+    given:
+      - input: ref('int_demand_hourly')
+        rows: []
+      - input: ref('int_temperature_hourly')
+        rows:
+          - {hour_utc: "2026-10-25 00:00:00+00"}
+          - {hour_utc: "2026-10-25 02:00:00+00"}
+      - input: ref('french_public_holidays')
+        rows: []
+    expect:
+      rows:
+        - {hour_utc: "2026-10-25 00:00:00+00", local_time: "2026-10-25 02:00:00", same_hour_last_week_utc: "2026-10-18 00:00:00+00"}
+        - {hour_utc: "2026-10-25 01:00:00+00", local_time: "2026-10-25 02:00:00", same_hour_last_week_utc: "2026-10-18 00:00:00+00"}
+        - {hour_utc: "2026-10-25 02:00:00+00", local_time: "2026-10-25 03:00:00", same_hour_last_week_utc: "2026-10-18 01:00:00+00"}
+
+  - name: week_after_autumn_clock_change
+    description: 02:00 existed twice a week earlier. The second one is used, because the source lacks the first.
+    model: int_hours
+    given:
+      - input: ref('int_demand_hourly')
+        rows: []
+      - input: ref('int_temperature_hourly')
+        rows:
+          - {hour_utc: "2026-11-01 00:00:00+00"}
+          - {hour_utc: "2026-11-01 01:00:00+00"}
+      - input: ref('french_public_holidays')
+        rows:
+          - {holiday_date: "2026-11-01"}
+    expect:
+      rows:
+        - {hour_utc: "2026-11-01 00:00:00+00", local_hour: 1, is_holiday: true, same_hour_last_week_utc: "2026-10-24 23:00:00+00"}
+        - {hour_utc: "2026-11-01 01:00:00+00", local_hour: 2, is_holiday: true, same_hour_last_week_utc: "2026-10-25 01:00:00+00"}

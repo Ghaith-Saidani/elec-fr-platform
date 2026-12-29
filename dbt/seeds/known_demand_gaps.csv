@@ -1,0 +1,9 @@
+hour_utc,reason
+2024-10-27 00:00:00+00:00,Autumn clock change: the source publishes the repeated hour once
+2025-10-26 00:00:00+00:00,Autumn clock change: the source publishes the repeated hour once
+2025-12-31 23:00:00+00:00,One half-hour has no value in the source
+2026-10-25 00:00:00+00:00,Autumn clock change: the source publishes the repeated hour once
+2027-10-31 00:00:00+00:00,Autumn clock change: the source publishes the repeated hour once
+2028-10-29 00:00:00+00:00,Autumn clock change: the source publishes the repeated hour once
+2029-10-28 00:00:00+00:00,Autumn clock change: the source publishes the repeated hour once
+2030-10-27 00:00:00+00:00,Autumn clock change: the source publishes the repeated hour once

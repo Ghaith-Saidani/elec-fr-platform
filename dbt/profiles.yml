@@ -1,0 +1,15 @@
+# No secrets here: dbt uses the Google login of the machine that runs it.
+elec_fr:
+  target: prod
+  outputs:
+    prod: &bigquery
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: staging
+      location: EU
+      threads: 4
+      maximum_bytes_billed: 1000000000
+    ci:
+      <<: *bigquery
+      dataset: ci
