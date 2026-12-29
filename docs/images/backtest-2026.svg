@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" font-family="system-ui, Segoe UI, Arial, sans-serif" font-size="13" role="img" aria-label="Monthly error in 2026 of the model, of RTE and of RTE without its offset">
+<rect width="800" height="400" fill="#ffffff"/>
+<text x="20" y="28" font-size="16" font-weight="600" fill="#191919">The model beats RTE's published forecast from February to October only</text>
+<text x="20" y="48" fill="#666666">Average error by month in 2026, in MW. The baseline (911 to 6,783 MW) is off the scale.</text>
+<rect x="545" y="70" width="100" height="260" fill="#f4f4f4"/><text x="595" y="86" text-anchor="middle" fill="#666666" font-size="12">real-time data</text>
+<line x1="45" x2="645" y1="330.0" y2="330.0" stroke="#c2c2c2"/><text x="40" y="334.0" text-anchor="end" fill="#666666" font-size="12">0</text>
+<line x1="45" x2="645" y1="265.0" y2="265.0" stroke="#e7e7e7"/><text x="40" y="269.0" text-anchor="end" fill="#666666" font-size="12">500</text>
+<line x1="45" x2="645" y1="200.0" y2="200.0" stroke="#e7e7e7"/><text x="40" y="204.0" text-anchor="end" fill="#666666" font-size="12">1,000</text>
+<line x1="45" x2="645" y1="135.0" y2="135.0" stroke="#e7e7e7"/><text x="40" y="139.0" text-anchor="end" fill="#666666" font-size="12">1,500</text>
+<text x="70" y="350" text-anchor="middle" fill="#666666" font-size="12">Jan</text>
+<text x="120" y="350" text-anchor="middle" fill="#666666" font-size="12">Feb</text>
+<text x="170" y="350" text-anchor="middle" fill="#666666" font-size="12">Mar</text>
+<text x="220" y="350" text-anchor="middle" fill="#666666" font-size="12">Apr</text>
+<text x="270" y="350" text-anchor="middle" fill="#666666" font-size="12">May</text>
+<text x="320" y="350" text-anchor="middle" fill="#666666" font-size="12">Jun</text>
+<text x="370" y="350" text-anchor="middle" fill="#666666" font-size="12">Jul</text>
+<text x="420" y="350" text-anchor="middle" fill="#666666" font-size="12">Aug</text>
+<text x="470" y="350" text-anchor="middle" fill="#666666" font-size="12">Sep</text>
+<text x="520" y="350" text-anchor="middle" fill="#666666" font-size="12">Oct</text>
+<text x="570" y="350" text-anchor="middle" fill="#666666" font-size="12">Nov</text>
+<text x="620" y="350" text-anchor="middle" fill="#666666" font-size="12">Dec</text>
+<polyline points="70,162.8 120,140.8 170,125.0 220,117.8 270,102.5 320,109.7 370,144.3 420,164.0 470,200.0 520,214.1 570,233.0 620,195.1" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70" cy="162.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="120" cy="140.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="170" cy="125.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="220" cy="117.8" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="270" cy="102.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="320" cy="109.7" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="370" cy="144.3" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="420" cy="164.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="470" cy="200.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="520" cy="214.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="570" cy="233.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="620" cy="195.1" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<polyline points="70,195.6 120,213.1 170,220.7 220,243.7 270,246.7 320,230.5 370,244.6 420,246.1 470,250.4 520,244.7 570,222.2 620,198.1" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70" cy="195.6" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="120" cy="213.1" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="170" cy="220.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="220" cy="243.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="270" cy="246.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="320" cy="230.5" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="370" cy="244.6" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="420" cy="246.1" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="470" cy="250.4" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="520" cy="244.7" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="570" cy="222.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="620" cy="198.1" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<polyline points="70,157.5 120,203.2 170,214.4 220,237.3 270,216.5 320,213.5 370,216.6 420,198.6 470,262.0 520,232.1 570,184.4 620,151.5" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70" cy="157.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="120" cy="203.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="170" cy="214.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="220" cy="237.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="270" cy="216.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="320" cy="213.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="370" cy="216.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="420" cy="198.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="470" cy="262.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="520" cy="232.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="570" cy="184.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="620" cy="151.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="25" cy="378" r="5" fill="#f47230"/><text x="36" y="382" fill="#191919">RTE, as published</text>
+<circle cx="195" cy="378" r="5" fill="#00b894"/><text x="206" y="382" fill="#191919">RTE, offset removed</text>
+<circle cx="365" cy="378" r="5" fill="#257de0"/><text x="376" y="382" fill="#191919">Model</text>
+<text x="632" y="155.5" fill="#191919" font-size="12">Model 1,373</text>
+<text x="632" y="192.1" fill="#191919" font-size="12">RTE 1,038</text>
+<text x="632" y="211.2" fill="#191919" font-size="12">Offset removed 1,014</text>
+</svg>
