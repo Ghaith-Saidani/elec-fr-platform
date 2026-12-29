@@ -29,3 +29,6 @@ logs/
 # Airflow
 .airflow/
 .airflow-venv/
+
+# Dashboard
+.dashboard-venv/

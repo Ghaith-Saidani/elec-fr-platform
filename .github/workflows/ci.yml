@@ -53,6 +53,20 @@ jobs:
       - run: pip install -r requirements-airflow.txt
       - run: pytest tests/dags
 
+  dashboard:
+    # Same packages as the public app, and nothing else from the project.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: dashboard/requirements.txt
+      - run: pip install -r dashboard/requirements.txt pytest==9.2.0
+      - run: pytest tests/dashboard
+
   terraform:
     runs-on: ubuntu-latest
     timeout-minutes: 5
