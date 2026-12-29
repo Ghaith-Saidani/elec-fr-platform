@@ -86,7 +86,6 @@ def write_status(root: Path, hours: pd.DataFrame, now: datetime) -> None:
 
 
 def _write_months(root: Path, folder: str, rows: pd.DataFrame, times: pd.Series) -> None:
-    # Rounding hides the noise of averages computed again, which would look like a change.
     rows = _rounded(rows)
     for (year, month), part in rows.groupby([times.dt.year, times.dt.month]):
         table = pa.Table.from_pandas(part, preserve_index=False).replace_schema_metadata()
@@ -98,7 +97,10 @@ def _write_months(root: Path, folder: str, rows: pd.DataFrame, times: pd.Series)
 
 
 def _rounded(rows: pd.DataFrame) -> pd.DataFrame:
-    return rows.round(dict.fromkeys(rows.select_dtypes("float").columns, 1))
+    # Averages computed again differ by tiny amounts. Removing this noise first keeps a value
+    # halfway between two roundings, such as 69,759.75, on the same side every time.
+    numbers = rows.select_dtypes("float").columns
+    return rows.round(dict.fromkeys(numbers, 6)).round(dict.fromkeys(numbers, 1))
 
 
 def _replace(file: Path, content: bytes) -> None:

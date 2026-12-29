@@ -55,6 +55,7 @@ def generation():
 def test_only_changed_months_are_written(tmp_path, hours, generation, monkeypatch):
     dates = pd.DatetimeIndex(hours["local_date"])
     hours = hours[(dates >= "2025-07-05") & (dates <= "2025-08-20")].copy()
+    generation["nuclear_mw"] = [69_759.75 + 1e-9, 1_011.75 - 1e-9]  # halfway between two roundings
     publish.write_history(tmp_path, hours, generation)
     assert archive.months(tmp_path, "dashboard/demand") == [date(2025, 7, 1), date(2025, 8, 1)]
 
@@ -62,6 +63,7 @@ def test_only_changed_months_are_written(tmp_path, hours, generation, monkeypatc
     write = archive.write
     monkeypatch.setattr(archive, "write", lambda *args: (written.append(args[1:3]), write(*args)))
     hours["demand_mw"] += 1e-9  # noise of an average computed again
+    generation["nuclear_mw"] = [69_759.75 - 1e-9, 1_011.75 + 1e-9]
     publish.write_history(tmp_path, hours, generation)
     assert written == []
 
