@@ -1,4 +1,4 @@
-"""Command line: python -m elec_fr {daily,backfill,load,renew} --help"""
+"""Command line: python -m elec_fr {daily,backfill,load,renew,forecast,backtest,compare} --help"""
 
 import argparse
 import logging
@@ -7,11 +7,15 @@ import sys
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import pandas as pd
 import pyarrow as pa
 from google.api_core.exceptions import NotFound
 from google.cloud import bigquery
 
-from elec_fr import archive, eco2mix, open_meteo
+from elec_fr import archive, eco2mix, open_meteo, publish
+from elec_fr.backtest import backtest, score_table
+from elec_fr.forecast import forecast_tomorrow
+from elec_fr.model import CANDIDATES
 from elec_fr.months import month_range
 from elec_fr.warehouse import load_table
 
@@ -46,6 +50,12 @@ class Warehouse:
             return self.client.get_table(self.table_id(source)).expires
         except NotFound:
             return None
+
+    def read_mart(self, name: str) -> pd.DataFrame:
+        """Return a whole table of `marts`, sorted by its first column (the hour or the day)."""
+        rows = self.client.list_rows(f"{self.project}.marts.{name}")
+        table = rows.to_arrow(create_bqstorage_client=False).to_pandas()
+        return table.sort_values(table.columns[0], ignore_index=True)
 
     def months(self, source: str) -> set[str]:
         """Return the YYYYMM keys of the months in the table."""
@@ -136,6 +146,34 @@ def needs_renewal(root: Path, warehouse: Warehouse, now: datetime) -> bool:
     return False
 
 
+def forecast(root: Path, warehouse: Warehouse, now: datetime) -> None:
+    """Forecast tomorrow, store it, then update the files of the dashboard."""
+    hours = warehouse.read_mart("fct_demand_hourly")
+    publish.store_forecast(root, forecast_tomorrow(hours, now))
+    publish.write_history(root, hours, warehouse.read_mart("fct_generation_daily"))
+    publish.write_status(root, hours, now)
+
+
+def run_backtest(root: Path, warehouse: Warehouse, year: int, now: datetime) -> None:
+    """Replay a year up to yesterday and publish the forecasts with their scores."""
+    hours = warehouse.read_mart("fct_demand_hourly")
+    yesterday = pd.Timestamp(now).tz_convert("Europe/Paris").date() - timedelta(days=1)
+    result = backtest(hours, date(year, 1, 1), min(date(year, 12, 31), yesterday))
+    scores = score_table(result)
+    publish.write_backtest(root, year, result, scores)
+    print(scores[scores["grouped_by"] == "all"].round(2).to_string(index=False))
+
+
+def compare(warehouse: Warehouse) -> None:
+    """Score every candidate model on 2025. The later years play no part in the choice."""
+    hours = warehouse.read_mart("fct_demand_hourly")
+    hours = hours[pd.DatetimeIndex(hours["local_date"]).year <= 2025]
+    for name, make_model in CANDIDATES.items():
+        result = backtest(hours, date(2025, 1, 1), date(2025, 12, 31), "MS", make_model)
+        scores = score_table(result).query("grouped_by == 'all' and forecast == 'model'").iloc[0]
+        print(f"{name:26} {scores['mae_mw']:6.0f} MW  {scores['mape_pct']:.2f}%")
+
+
 def parse_month(text: str) -> date:
     return date.fromisoformat(f"{text}-01")
 
@@ -149,6 +187,10 @@ def main() -> int:
     backfill = commands.add_parser("backfill", help="download a range of months")
     loader = commands.add_parser("load", help="load archived months into BigQuery raw")
     commands.add_parser("renew", help="recreate the raw tables if they expire soon")
+    commands.add_parser("forecast", help="forecast tomorrow and update the dashboard files")
+    replay = commands.add_parser("backtest", help="replay a year of forecasts and score them")
+    replay.add_argument("--year", type=int, default=now.year)
+    commands.add_parser("compare", help="compare the candidate models on 2025")
     for command in (daily, backfill):
         command.add_argument("--load", action="store_true", help="also load changes into BigQuery")
     for command in (backfill, loader):
@@ -169,6 +211,15 @@ def main() -> int:
         warehouse = Warehouse()
         if needs_renewal(args.archive, warehouse, now):
             load(args.archive, FIRST_MONTH, now.date(), warehouse, rebuild=True)
+        return 0
+    if args.command == "forecast":
+        forecast(args.archive, Warehouse(), now)
+        return 0
+    if args.command == "backtest":
+        run_backtest(args.archive, Warehouse(), args.year, now)
+        return 0
+    if args.command == "compare":
+        compare(Warehouse())
         return 0
     if args.command == "daily":
         targets = months_to_refresh(args.archive, now)

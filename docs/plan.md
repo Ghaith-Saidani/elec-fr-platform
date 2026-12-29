@@ -45,6 +45,15 @@ One pull request per phase.
 - **Observed temperature stops at `raw`.** No dbt model selects it, and a test checks this.
 - **Only the marts are tables.** Views write nothing. A full build writes 2.48 MB; a year of daily runs and CI is estimated at 15% of the lifetime quota.
 - **Weather stops at tomorrow.** Beyond that, the "two days ahead" forecast does not exist yet and the API returns the latest one instead.
+- **The forecast stops at midnight.** For day D+1, no demand after 00:00 on day D is used. Every run of the day gives the same result, and the model never knows more than RTE.
+- **One ridge regression per hour**, trained again every day. It beat boosted trees on 2025, and it can be explained.
+- **Two versions of RTE's forecast**: as published, and with its usual offset removed. The second one is the fair opponent.
+- **The first forecast of a day is final.** Later runs never rewrite it, and missed days are not filled in.
+- **The dashboard reads files, not BigQuery.** They are in `dashboard/` on the `data` branch, so the public app needs no Google login.
+
+## Data facts found in phase 4
+
+- RTE's published day-ahead forecast is about 1 GW lower than consolidated demand on average, but not lower than real-time demand.
 
 ## Data facts found in phase 1
 

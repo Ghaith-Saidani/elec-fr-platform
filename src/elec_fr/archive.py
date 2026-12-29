@@ -24,8 +24,11 @@ def read(root: Path, source: str, month: date) -> pa.Table | None:
 
 
 def write(root: Path, source: str, month: date, table: pa.Table) -> None:
-    """Replace a month in one step: a crash leaves the old file or the new one, never half."""
-    file = path(root, source, month)
+    write_file(path(root, source, month), table)
+
+
+def write_file(file: Path, table: pa.Table) -> None:
+    """Replace a file in one step: a crash leaves the old file or the new one, never half."""
     file.parent.mkdir(parents=True, exist_ok=True)
     temporary = file.with_suffix(".tmp")
     pq.write_table(table, temporary, compression="zstd")

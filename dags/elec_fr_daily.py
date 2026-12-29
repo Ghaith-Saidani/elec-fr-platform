@@ -29,7 +29,7 @@ def task(task_id: str, command: str, minutes: int, folder: str = "") -> BashOper
 
 with DAG(
     dag_id="elec_fr_daily",
-    description="Ingest, transform and publish French electricity data",
+    description="Ingest, transform, forecast and publish French electricity data",
     schedule="17 16 * * *",
     start_date=pendulum.datetime(2026, 12, 1, tz="Europe/Paris"),
     catchup=False,  # one run refreshes everything that is not final, so old runs are useless
@@ -44,7 +44,8 @@ with DAG(
         "check_freshness", f"{BIN}/dbt deps && {BIN}/dbt source freshness", 5, "dbt"
     )
     build_models = task("build_models", f"{BIN}/dbt build", 15, "dbt")
-    # The forecast task goes here: it reads the marts and writes to the archive.
+    # Reads the marts, and writes tomorrow's forecast and the dashboard files to the archive.
+    forecast = task("forecast", f"{BIN}/python -m elec_fr forecast", 5)
     publish_archive = task("publish_archive", "bash scripts/publish_archive.sh", 5)
 
-    renew_raw >> ingest >> check_freshness >> build_models >> publish_archive
+    renew_raw >> ingest >> check_freshness >> build_models >> forecast >> publish_archive

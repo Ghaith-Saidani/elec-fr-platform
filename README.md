@@ -4,7 +4,7 @@ Daily French electricity data platform: ingestion, modelling, next-day demand fo
 
 [![Daily pipeline](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml/badge.svg)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml)
 
-**Status:** phase 3 of 6 (orchestration). See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
+**Status:** phase 4 of 6 (forecast). See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
 
 **Reports**, with what was built, why, and the measured results:
 
@@ -12,6 +12,7 @@ Daily French electricity data platform: ingestion, modelling, next-day demand fo
 - [Phase 1, ingestion](docs/reports/phase-1-ingestion.md)
 - [Phase 2, dbt models](docs/reports/phase-2-dbt.md)
 - [Phase 3, orchestration](docs/reports/phase-3-orchestration.md)
+- [Phase 4, demand forecast](docs/reports/phase-4-forecast.md)
 
 ## Development
 
@@ -96,12 +97,28 @@ dbt show --select benchmark_scores
 | `marts.fct_demand_hourly` | hour | demand, naive baseline, RTE forecast, temperature forecast, French calendar |
 | `marts.fct_generation_daily` | complete day | average power by source, exchanges, CO2 rate |
 
-Error of the two benchmarks that the model will have to beat:
+## Forecast
 
-| Year | Same hour last week | RTE day-ahead forecast |
+Every day, a ridge regression forecasts each hour of tomorrow. It uses demand up to yesterday evening, a temperature forecast issued about two days ahead, and the calendar.
+
+```powershell
+python -m elec_fr forecast              # forecast tomorrow and update the dashboard files
+python -m elec_fr backtest --year 2026  # replay a year, with a new training every day
+python -m elec_fr compare               # compare the candidate models on 2025
+```
+
+Average error per hour. The model was chosen on 2025, and 2026 was kept for the final test:
+
+| Forecast | 2025 | 2026, to 28 December |
 |---|---|---|
-| 2025 | 3,449 MW (6.41%) | 1,303 MW (2.63%) |
-| 2026, to 28 December | 3,375 MW (6.38%) | 1,316 MW (2.61%) |
+| **Model** | **977 MW (1.93%)** | **941 MW (1.84%)** |
+| Same hour last week | 3,449 MW (6.41%) | 3,375 MW (6.38%) |
+| RTE day-ahead forecast, as published | 1,303 MW (2.63%) | 1,316 MW (2.61%) |
+| RTE day-ahead forecast, usual offset removed | 842 MW (1.66%) | 769 MW (1.50%) |
+
+**The model does not really beat RTE.** RTE's forecast is about 1 GW lower than consolidated demand, and removing this offset puts RTE ahead. On the real-time data of November and December 2026, RTE wins without any correction: 887 MW against 1,242 MW. [Details](docs/reports/phase-4-forecast.md).
+
+Live forecasts are stored with the time they were made and never rewritten. They are on the [`data` branch](https://github.com/Ghaith-Saidani/elec-fr-platform/tree/data), with the backtest in a separate folder.
 
 ## Orchestration
 
@@ -109,7 +126,7 @@ One Airflow DAG runs the whole pipeline every day at 16:17, Paris time:
 
 ```mermaid
 flowchart LR
-    A[renew_raw] --> B[ingest] --> C[check_freshness] --> D[build_models] --> E[publish_archive]
+    A[renew_raw] --> B[ingest] --> C[check_freshness] --> D[build_models] --> F[forecast] --> E[publish_archive]
 ```
 
 There is no permanent Airflow server, because no free host is dependable enough. GitHub Actions installs Airflow, executes the DAG with `airflow dags test`, and stops. If a task still fails after two retries, the workflow fails.
@@ -129,6 +146,8 @@ docker compose down
 ```
 
 In the interface, switching the DAG on starts the latest scheduled run.
+
+This picture was taken before the forecast task was added.
 
 ![The DAG in Airflow, with every task successful](docs/images/airflow-dag.jpg)
 

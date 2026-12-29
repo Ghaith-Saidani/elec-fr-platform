@@ -15,7 +15,14 @@ def dag():
 
 
 def test_tasks_run_one_after_the_other(dag):
-    order = ["renew_raw", "ingest", "check_freshness", "build_models", "publish_archive"]
+    order = [
+        "renew_raw",
+        "ingest",
+        "check_freshness",
+        "build_models",
+        "forecast",
+        "publish_archive",
+    ]
     assert [task.task_id for task in dag.topological_sort()] == order
     for before, after in zip(order, order[1:], strict=False):
         assert dag.get_task(before).downstream_task_ids == {after}
