@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Commit the Parquet archive and push it to the `data` branch.
+# Commit the archive (source data and dashboard files) and push it to the `data` branch.
 # Only pushes when PUBLISH_ARCHIVE=true, so that a local run cannot change GitHub.
 set -euo pipefail
 

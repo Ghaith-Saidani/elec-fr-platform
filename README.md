@@ -1,170 +1,115 @@
 # elec-fr-platform
 
-Daily French electricity data platform: ingestion, modelling, next-day demand forecast and dashboard.
+**English** · [Français](README.fr.md)
 
+A data platform that forecasts French electricity demand for the next day. Every day, it collects public data, transforms it in BigQuery, forecasts each hour of tomorrow and prepares the files of a dashboard. It costs 0 €.
+
+[![CI](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/ci.yml)
 [![Daily pipeline](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml/badge.svg)](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/workflows/daily.yml)
 
-![The dashboard: forecast for tomorrow](docs/images/dashboard.jpg)
+> **Live dashboard:** deployment pending. For now, it [runs locally](docs/running.md#dashboard).
 
-**Status:** phase 5 of 6 (dashboard). The dashboard runs locally; its public deployment is pending. See the [plan and design decisions](docs/plan.md) and the [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/).
+<img src="docs/images/dashboard.jpg" alt="The dashboard: tomorrow's demand forecast, with its peak, its average and the change from last week" width="620">
 
-**Reports**, with what was built, why, and the measured results:
+## How it works
 
-- [Phase 0, foundations](docs/reports/phase-0-foundations.md)
-- [Phase 1, ingestion](docs/reports/phase-1-ingestion.md)
-- [Phase 2, dbt models](docs/reports/phase-2-dbt.md)
-- [Phase 3, orchestration](docs/reports/phase-3-orchestration.md)
-- [Phase 4, demand forecast](docs/reports/phase-4-forecast.md)
-- [Phase 5, dashboard](docs/reports/phase-5-dashboard.md)
-
-## Development
-
-Requires Python 3.12. On Windows PowerShell:
-
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e ".[dev,dbt]"
-ruff check .
-sqlfluff lint dbt/models dbt/tests dbt/analyses
-pytest -m "not sandbox"
+```mermaid
+flowchart TB
+    S1[éco2mix, RTE<br>demand and generation] --> ING
+    S2[Open-Meteo<br>temperature forecasts] --> ING
+    subgraph DAG["Airflow DAG, run every day by GitHub Actions"]
+        ING[Ingestion<br>Python] --> DBT[Models and tests<br>dbt] --> ML[Forecast<br>scikit-learn] --> PUB[Publication]
+    end
+    ING --> BQ[(BigQuery sandbox)]
+    DBT <--> BQ
+    BQ --> ML
+    PUB --> GIT[(data branch on GitHub<br>Parquet and CSV)]
+    GIT --> APP[Streamlit dashboard]
 ```
 
-## Google Cloud (0 €)
+- **Ingestion.** Each month is downloaded, checked, then replaced as a whole, so a run can be repeated safely.
+- **Transformation.** dbt builds an hourly demand table and a daily generation table, clock changes included.
+- **Forecast.** One ridge regression per hour of the day, trained again every day. It only uses what was known at midnight, the day before the target day.
+- **Publication.** Data reaches the public `data` branch only if every earlier step succeeded.
 
-Requires Terraform, the gcloud CLI and a project **without a billing account**.
+## Results
 
-```powershell
-gcloud auth application-default login
-Copy-Item infra\terraform.tfvars.example infra\terraform.tfvars  # then set project_id
-terraform -chdir=infra init
-terraform -chdir=infra apply
-```
+Average error of the hourly forecasts. The model was chosen on 2025; 2026 was kept for the final test.
 
-Then test the sandbox assumptions the design relies on:
-
-```powershell
-$env:GCP_PROJECT_ID = "your-project-id"
-pytest -m sandbox -n 4
-```
-
-## Ingestion
-
-Each source is downloaded one UTC month at a time, validated, written to a Parquet archive and loaded into BigQuery `raw`. A month that did not change is neither rewritten nor reloaded, and an empty or partial response never replaces good data.
-
-The archive lives on the [`data` branch](https://github.com/Ghaith-Saidani/elec-fr-platform/tree/data). Check it out into `data/` (ignored by Git on code branches):
-
-```powershell
-git fetch origin data
-git worktree add data data
-```
-
-Then:
-
-```powershell
-$env:GCP_PROJECT_ID = "your-project-id"
-
-# Every day: recent months, plus éco2mix months RTE has not declared final
-python -m elec_fr daily --load
-
-# Download a range of months into the archive
-python -m elec_fr backfill --start 2024-01 --end 2024-12
-
-# Load archived months into BigQuery
-python -m elec_fr load --start 2024-01 --end 2024-12
-
-# Recreate the tables from the whole archive, only if one is incomplete or expires within 15 days
-python -m elec_fr renew
-```
-
-| Table | One row per | Main columns |
+| 1 January to 28 December 2026 | MAE | MAPE |
 |---|---|---|
-| `raw.eco2mix` | quarter-hour | demand, RTE forecasts, generation by source, CO2 rate |
-| `raw.open_meteo` | city and hour | temperature forecast two days ahead, latest temperature |
+| Same hour last week (baseline) | 3,375 MW | 6.38% |
+| RTE's day-ahead forecast, as published | 1,316 MW | 2.61% |
+| **This model** | **941 MW** | **1.84%** |
+| RTE's day-ahead forecast, usual offset removed | 769 MW | 1.50% |
 
-## Models
+**The model divides the baseline's error by 3.6, but it does not really beat RTE**, the French grid operator. RTE's published forecast is on average about 1 GW lower than consolidated demand, the corrected figure published later. Without this offset, RTE is ahead. On the real-time data of November and December, RTE is also ahead without any correction: 887 MW against 1,242 MW.
 
-dbt turns `raw` into two tables. Run it from the `dbt` folder, after an ingestion:
+These figures come from a day-by-day replay of 2026. Live forecasts start with 30 December 2026. [Method and detailed results](docs/reports/phase-4-forecast.md).
 
-```powershell
-$env:GCP_PROJECT_ID = "your-project-id"
-cd dbt
-dbt deps
-dbt source freshness
-dbt build
-dbt show --select benchmark_scores
-```
+## Technology choices
 
-| Table | One row per | Content |
+| Need | Choice | Why |
 |---|---|---|
-| `marts.fct_demand_hourly` | hour | demand, naive baseline, RTE forecast, temperature forecast, French calendar |
-| `marts.fct_generation_daily` | complete day | average power by source, exchanges, CO2 rate |
+| Warehouse | BigQuery sandbox | A real cloud warehouse, free without a bank card |
+| Transformation | dbt | SQL, tests and documentation in one place |
+| Orchestration | Airflow, run by GitHub Actions | Task order, retries and time limits, without paying for a server |
+| Permanent storage | Parquet on a Git branch | Free and public; BigQuery sandbox tables expire after 60 days |
+| Forecast | Ridge regression (scikit-learn) | Can be explained, and beat boosted trees on 2025 |
+| Dashboard | Streamlit | Python only; reads public files, so it needs no secret |
+| Infrastructure | Terraform | Cloud resources are described in code; GitHub logs in without a stored key |
 
-## Forecast
+## Run it
 
-Every day, a ridge regression forecasts each hour of tomorrow. It uses demand up to yesterday evening, a temperature forecast issued about two days ahead, and the calendar.
-
-```powershell
-python -m elec_fr forecast              # forecast tomorrow and update the dashboard files
-python -m elec_fr backtest --year 2026  # replay a year, with a new training every day
-python -m elec_fr compare               # compare the candidate models on 2025
-```
-
-Average error per hour. The model was chosen on 2025, and 2026 was kept for the final test:
-
-| Forecast | 2025 | 2026, to 28 December |
-|---|---|---|
-| **Model** | **977 MW (1.93%)** | **941 MW (1.84%)** |
-| Same hour last week | 3,449 MW (6.41%) | 3,375 MW (6.38%) |
-| RTE day-ahead forecast, as published | 1,303 MW (2.63%) | 1,316 MW (2.61%) |
-| RTE day-ahead forecast, usual offset removed | 842 MW (1.66%) | 769 MW (1.50%) |
-
-**The model does not really beat RTE.** RTE's forecast is about 1 GW lower than consolidated demand, and removing this offset puts RTE ahead. On the real-time data of November and December 2026, RTE wins without any correction: 887 MW against 1,242 MW. [Details](docs/reports/phase-4-forecast.md).
-
-Live forecasts are stored with the time they were made and never rewritten. They are on the [`data` branch](https://github.com/Ghaith-Saidani/elec-fr-platform/tree/data), with the backtest in a separate folder.
-
-## Dashboard
-
-A Streamlit page in French and English: tomorrow's forecast, its results compared with RTE, and the generation mix. It reads the public files of the `data` branch, so it needs no Google login. It has its own small environment:
+The dashboard needs only Python 3.12 (PowerShell commands):
 
 ```powershell
+git clone https://github.com/Ghaith-Saidani/elec-fr-platform.git
+cd elec-fr-platform
 py -3.12 -m venv .dashboard-venv
 .dashboard-venv\Scripts\pip install -r dashboard\requirements.txt
 .dashboard-venv\Scripts\streamlit run dashboard\app.py
 ```
 
-## Orchestration
+To run the tests or the whole pipeline, with your own Google Cloud project, follow [the setup guide](docs/running.md).
 
-One Airflow DAG runs the whole pipeline every day at 16:17, Paris time:
+## Tests and CI
 
-```mermaid
-flowchart LR
-    A[renew_raw] --> B[ingest] --> C[check_freshness] --> D[build_models] --> F[forecast] --> E[publish_archive]
-```
+Every pull request runs, in parallel:
 
-There is no permanent Airflow server, because no free host is dependable enough. GitHub Actions installs Airflow, executes the DAG with `airflow dags test`, and stops. If a task still fails after two retries, the workflow fails.
+- Python and SQL linting, and Terraform validation;
+- 127 Python tests, on ingestion, forecast, dashboard and DAG. Some check that the model never sees the future;
+- 34 dbt data tests and 7 dbt unit tests, clock changes included, on the last two months of real data;
+- 4 tests of BigQuery's limits, on the real sandbox.
 
-```powershell
-gh workflow run daily.yml                          # run it now
-gh run list --workflow daily.yml --event schedule  # check the scheduled runs
-gh workflow enable daily.yml                       # if GitHub switched it off (60 days without activity)
-```
+## Limits
 
-The same DAG runs with the full Airflow interface in Docker, using the Google login of this computer. It writes to BigQuery and to `data/`, but never pushes to GitHub.
+- **Scheduled runs are not proven yet.** The DAG succeeded on GitHub when started by hand. The first scheduled run is due on 29 December 2026 at 16:17, Paris time.
+- **GitHub's scheduler gives no guarantee**: a run can start late or be skipped. The next run catches up on the data, but a missed forecast stays missing.
+- **Cold days are the model's weak point.** Its error rises to 1,774 MW when the average temperature is below 5 °C.
+- **Less than three years of history**, and a forecast without an uncertainty range.
 
-```powershell
-$env:GCP_PROJECT_ID = "your-project-id"
-docker compose up --build   # then http://localhost:8080
-docker compose down
-```
+## Cost: 0 €
 
-In the interface, switching the DAG on starts the latest scheduled run.
+No billing account is linked to the project. These are the free limits that shaped it:
 
-This picture was taken before the forecast task was added.
+| Service | Limit | Answer |
+|---|---|---|
+| BigQuery sandbox | 10 GiB of storage for life | One full dbt build writes 2.48 MB. All uses: about 15% of the quota a year (estimate) |
+| BigQuery sandbox | Tables expire after 60 days | Rebuilt from the Parquet archive before the deadline |
+| BigQuery sandbox | No `MERGE` or `DELETE` | Whole months are replaced |
+| GitHub Actions | Schedule stops after 60 days without repository activity | Switched on again by hand |
 
-![The DAG in Airflow, with every task successful](docs/images/airflow-dag.jpg)
+## Read more
 
-## Data sources
+- [dbt documentation site](https://ghaith-saidani.github.io/elec-fr-platform/): tables, columns, tests and lineage
+- [Plan, status and design decisions](docs/plan.md)
+- [Setup guide](docs/running.md)
+- Phase reports: [0, foundations](docs/reports/phase-0-foundations.md) · [1, ingestion](docs/reports/phase-1-ingestion.md) · [2, dbt](docs/reports/phase-2-dbt.md) · [3, orchestration](docs/reports/phase-3-orchestration.md) · [4, forecast](docs/reports/phase-4-forecast.md) · [5, dashboard](docs/reports/phase-5-dashboard.md) · [6, README and audit](docs/reports/phase-6-readme.md)
 
-- éco2mix, RTE via [ODRÉ](https://odre.opendatasoft.com/), Licence Ouverte 2.0
-- [Open-Meteo](https://open-meteo.com/), CC BY 4.0
+## Data and licences
+
+- Electricity: éco2mix, RTE, published by [ODRÉ](https://odre.opendatasoft.com/), [Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0).
+- Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its free API is for non-commercial use.
+- The data is transformed: hourly and daily averages, and a national temperature.
+- Code: [MIT](LICENSE).

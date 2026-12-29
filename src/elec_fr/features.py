@@ -2,7 +2,8 @@
 
 On day D we forecast every hour of day D+1. The cutoff is 00:00 in Paris on day D:
 the last demand we may use is the one of day D-1, which is two days before the
-target. Every lag below is therefore at least two days.
+target. Every demand lag below is therefore at least two days. Weather and holidays may be
+closer, because the temperature is a forecast made two days ahead and the calendar is known.
 
 Everything is indexed by (local date, local hour), because people follow the clock.
 """

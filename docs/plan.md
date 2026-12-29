@@ -1,6 +1,6 @@
 # Plan
 
-One pull request per phase.
+Each phase was built on its own branch. Small fixes and reports sometimes came in a second pull request.
 
 | Phase | Content | Done when |
 |---|---|---|
@@ -11,6 +11,20 @@ One pull request per phase.
 | 4. Forecast | Baseline, model, time-based validation | A rolling 2026 backtest compares model, baseline and RTE |
 | 5. Dashboard | Streamlit app | The public link works |
 | 6. README | English and French, results, limits, cost | Every published number can be reproduced |
+
+## Status on 29 December 2026
+
+| Phase | Status |
+|---|---|
+| [0. Foundations](reports/phase-0-foundations.md) | Done |
+| [1. Ingestion](reports/phase-1-ingestion.md) | Done |
+| [2. dbt](reports/phase-2-dbt.md) | Done |
+| [3. Orchestration](reports/phase-3-orchestration.md) | **Built, not proven yet.** Runs started by hand succeed. The three scheduled runs in a row are still to come: the first is due on 29 December at 16:17, Paris time |
+| [4. Forecast](reports/phase-4-forecast.md) | Done. The model beats the baseline, and does not really beat RTE. No live forecast has been scored yet |
+| [5. Dashboard](reports/phase-5-dashboard.md) | **Built, not online yet.** It works locally. The public link needs a deployment on Streamlit Community Cloud |
+| [6. README](reports/phase-6-readme.md) | Done. Numbers were recomputed or traced to a report |
+
+To check the scheduled runs, run `gh run list --workflow daily.yml --event schedule --limit 3`: the three lines must say `success`.
 
 ## Limits checked on 28 December 2026
 
@@ -33,10 +47,9 @@ One pull request per phase.
 - **Archived weather forecasts for training.** Observed temperatures would leak the future into the model.
 - **RTE's day-ahead forecast as a second benchmark**, next to the naive baseline.
 - **Keyless login.** GitHub Actions gets a short-lived Google token (Workload Identity Federation), so no key is stored.
-
 - **The archive is the reference, BigQuery is a copy.** Reloading a month does not extend a table's 60-day life, so the daily run recreates the tables from the archive when they have less than 15 days left.
 - **Refresh since the last run.** The daily run starts from the last archived month, so a long stop leaves no hole.
-- **Publish last.** The archive is pushed only after the dbt tests pass. A failed run is simply done again from the previous archive.
+- **Publish last.** The archive is pushed only after the dbt tests pass and the forecast is made. A failed run is simply done again from the previous archive.
 - **Two environments.** Airflow and dbt need different versions of the same libraries, so the DAG calls the project through its own virtual environment.
 - **Refresh until final.** The daily run downloads again every éco2mix month that RTE has not declared final, so late corrections are picked up without a fixed look-back.
 - **Eight cities stand for all regions.** Each city is weighted by the population of the regions around it, not by its own.

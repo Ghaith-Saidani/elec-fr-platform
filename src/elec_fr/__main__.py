@@ -29,7 +29,7 @@ RENEW_BEFORE = timedelta(days=15)  # leaves two weeks to fix a failing pipeline
 
 
 class Warehouse:
-    """The `raw` dataset of the project named by GCP_PROJECT_ID."""
+    """The `raw` tables and the marts of the project named by GCP_PROJECT_ID."""
 
     def __init__(self) -> None:
         self.project = os.environ["GCP_PROJECT_ID"]
@@ -186,7 +186,7 @@ def main() -> int:
     daily = commands.add_parser("daily", help="refresh recent months and pick up corrections")
     backfill = commands.add_parser("backfill", help="download a range of months")
     loader = commands.add_parser("load", help="load archived months into BigQuery raw")
-    commands.add_parser("renew", help="recreate the raw tables if they expire soon")
+    commands.add_parser("renew", help="recreate the raw tables if incomplete or expiring soon")
     commands.add_parser("forecast", help="forecast tomorrow and update the dashboard files")
     replay = commands.add_parser("backtest", help="replay a year of forecasts and score them")
     replay.add_argument("--year", type=int, default=now.year)
@@ -199,7 +199,7 @@ def main() -> int:
     loader.add_argument(
         "--rebuild",
         action="store_true",
-        help="recreate the tables from the whole archive (needed at least every 60 days)",
+        help="recreate the tables from the whole archive (`renew` does it when needed)",
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

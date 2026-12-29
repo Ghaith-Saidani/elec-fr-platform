@@ -97,10 +97,8 @@ TEXTS = {
         "table": "Voir les chiffres",
         "time": "Heure de Paris",
         "date": "Jour",
-        "forecast_name": "Prévision",
-        "share_of_generation": "de la production",
         "sources": "**Sources** : éco2mix, RTE via [ODRÉ](https://odre.opendatasoft.com/) "
-        "([Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)). "
+        "([Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0)). "
         "Météo : [Open-Meteo.com](https://open-meteo.com/) "
         "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Données transformées : "
         "moyennes par heure et par jour.",
@@ -182,10 +180,8 @@ TEXTS = {
         "table": "See the numbers",
         "time": "Paris time",
         "date": "Day",
-        "forecast_name": "Forecast",
-        "share_of_generation": "of generation",
         "sources": "**Sources**: éco2mix, RTE through [ODRÉ](https://odre.opendatasoft.com/) "
-        "([Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)). "
+        "([Licence Ouverte 2.0](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0)). "
         "Weather data by [Open-Meteo.com](https://open-meteo.com/) "
         "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Data was changed: hourly "
         "and daily averages.",
