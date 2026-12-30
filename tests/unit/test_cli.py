@@ -89,6 +89,13 @@ def test_daily_covers_recent_and_not_final_months(tmp_path):
     ]
 
 
+def test_daily_downloads_the_weather_of_tomorrow_just_after_midnight_in_paris(tmp_path):
+    for source in cli.SOURCES:
+        archive.write(tmp_path, source, date(2026, 12, 1), table())
+    now = datetime(2026, 12, 30, 23, 37, tzinfo=UTC)  # 00:37 on 31 December in Paris
+    assert ("open_meteo", date(2027, 1, 1)) in cli.months_to_refresh(tmp_path, now)
+
+
 def test_daily_fills_the_gap_after_a_long_outage(tmp_path):
     for source in cli.SOURCES:
         archive.write(tmp_path, source, date(2026, 9, 1), table())

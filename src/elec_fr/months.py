@@ -1,6 +1,7 @@
-"""UTC calendar months, represented by their first day."""
+"""UTC calendar months, represented by their first day, and the date in Paris."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 
 def first_day(day: date) -> date:
@@ -19,6 +20,11 @@ def month_range(start: date, end: date) -> list[date]:
         months.append(month)
         month = next_month(month)
     return months
+
+
+def tomorrow_in_paris(now: datetime) -> date:
+    """Return the day to forecast. Just after midnight in Paris, the UTC date is a day behind."""
+    return now.astimezone(ZoneInfo("Europe/Paris")).date() + timedelta(days=1)
 
 
 def utc_midnight(day: date) -> datetime:

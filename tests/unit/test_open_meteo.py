@@ -55,6 +55,12 @@ def test_tomorrow_can_be_in_the_next_month(api):
     assert open_meteo.fetch_month(date(2027, 1, 1), now).num_rows == 24 * 8
 
 
+def test_tomorrow_follows_the_date_in_paris(api):
+    # 00:37 on 31 December in Paris, still 30 December in UTC.
+    now = datetime(2026, 12, 30, 23, 37, tzinfo=UTC)
+    assert open_meteo.fetch_month(date(2027, 1, 1), now).num_rows == 24 * 8
+
+
 def blank(column, hour):
     def edit(locations):
         locations[3]["hourly"][column][hour] = None

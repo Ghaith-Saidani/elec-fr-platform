@@ -2,8 +2,9 @@ name: Daily pipeline
 
 on:
   schedule:
-    # Off-peak minute: GitHub delays jobs most at the start of an hour.
-    - cron: "17 16 * * *"
+    # GitHub has started this job up to 8 hours late. In the morning, a late run still
+    # belongs to the same day in Paris, so no forecast is missed.
+    - cron: "17 9 * * *"
       timezone: Europe/Paris
   workflow_dispatch:
 

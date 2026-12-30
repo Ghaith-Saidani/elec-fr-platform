@@ -6,7 +6,7 @@ from typing import Any, NamedTuple
 import pyarrow as pa
 
 from elec_fr.api import DataError, get_json
-from elec_fr.months import next_month, utc_midnight
+from elec_fr.months import next_month, tomorrow_in_paris, utc_midnight
 
 URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 
@@ -49,12 +49,12 @@ ARCHIVE_START = datetime(2024, 1, 20, 12, tzinfo=UTC)  # no two-day-ahead foreca
 
 
 def fetch_month(month: date, now: datetime) -> pa.Table:
-    """Download and validate one UTC month, up to the end of tomorrow.
+    """Download and validate one UTC month, up to the end of tomorrow (Paris date).
 
     Later days are left out: their "two days ahead" forecast does not exist yet,
     and the API silently fills it with the latest one.
     """
-    last_day = min(next_month(month), now.date() + timedelta(days=2)) - timedelta(days=1)
+    last_day = min(next_month(month) - timedelta(days=1), tomorrow_in_paris(now))
     params = {
         "latitude": ",".join(str(city.latitude) for city in CITIES.values()),
         "longitude": ",".join(str(city.longitude) for city in CITIES.values()),

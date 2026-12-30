@@ -16,7 +16,7 @@ from elec_fr import archive, eco2mix, open_meteo, publish
 from elec_fr.backtest import backtest, score_table
 from elec_fr.forecast import forecast_tomorrow
 from elec_fr.model import CANDIDATES
-from elec_fr.months import month_range
+from elec_fr.months import month_range, tomorrow_in_paris
 from elec_fr.warehouse import load_table
 
 log = logging.getLogger("elec_fr")
@@ -76,7 +76,7 @@ def months_to_refresh(root: Path, now: datetime) -> list[tuple[str, date]]:
     }
     demand = sorted(not_final.union(since_last_run("eco2mix", now.date())))
     # Weather goes up to tomorrow, which may be in the next month.
-    weather = since_last_run("open_meteo", now.date() + timedelta(days=1))
+    weather = since_last_run("open_meteo", tomorrow_in_paris(now))
     return [("eco2mix", month) for month in demand] + [("open_meteo", month) for month in weather]
 
 
