@@ -40,7 +40,7 @@ TEXTS = {
         "today": "Prévision pour aujourd'hui, {day}",
         "next_missing": "Aucune prévision récente n'est disponible.",
         "next_old": "La prévision de demain n'est pas encore publiée. Le pipeline tourne chaque "
-        "jour à 16 h 17 et peut démarrer en retard.",
+        "jour à 9 h 17 et peut démarrer en retard.",
         "next_late": "Ce jour est passé : aucune prévision plus récente n'a été publiée.",
         "made_at": "Prévision faite le {made}, avec la demande mesurée jusqu'au {cutoff} à 0 h.",
         "peak": "Pic prévu à {hour}",
@@ -123,7 +123,7 @@ TEXTS = {
         "today": "Forecast for today, {day}",
         "next_missing": "No recent forecast is available.",
         "next_old": "Tomorrow's forecast is not published yet. The pipeline runs every day at "
-        "16:17 and may start late.",
+        "09:17 and may start late.",
         "next_late": "This day has passed: no newer forecast has been published.",
         "made_at": "Forecast made on {made}, using demand measured up to 00:00 on {cutoff}.",
         "peak": "Expected peak at {hour}",

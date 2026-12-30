@@ -30,7 +30,7 @@ def task(task_id: str, command: str, minutes: int, folder: str = "") -> BashOper
 with DAG(
     dag_id="elec_fr_daily",
     description="Ingest, transform, forecast and publish French electricity data",
-    schedule="17 16 * * *",
+    schedule="17 9 * * *",
     start_date=pendulum.datetime(2026, 12, 1, tz="Europe/Paris"),
     catchup=False,  # one run refreshes everything that is not final, so old runs are useless
     max_active_runs=1,

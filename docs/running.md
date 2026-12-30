@@ -116,7 +116,7 @@ python -m elec_fr compare               # compare the candidate models on 2025
 
 ## Orchestration
 
-One Airflow DAG runs the whole pipeline every day at 16:17, Paris time:
+One Airflow DAG runs the whole pipeline every day at 09:17, Paris time:
 
 ```mermaid
 flowchart LR

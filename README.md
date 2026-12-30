@@ -84,8 +84,8 @@ Every pull request runs, in parallel:
 
 ## Limits
 
-- **Scheduled runs are not proven yet.** The DAG succeeded on GitHub when started by hand. The first scheduled run is due on 29 December 2026 at 16:17, Paris time.
-- **GitHub's scheduler gives no guarantee**: a run can start late or be skipped. The next run catches up on the data, but a missed forecast stays missing.
+- **Three scheduled runs in a row are not proven yet.** The first one succeeded on 29 December 2026. The second failed: GitHub started it 8 hours late, after midnight, which revealed a date bug. [What happened and the fix](docs/reports/phase-3-orchestration.md#incident-of-30-december-2026).
+- **GitHub's scheduler gives no guarantee**: a run can start late or be skipped. The next run catches up on the data, but a missed forecast stays missing, like the one for 31 December 2026.
 - **Cold days are the model's weak point.** Its error rises to 1,774 MW when the average temperature is below 5 °C.
 - **Less than three years of history**, and a forecast without an uncertainty range.
 

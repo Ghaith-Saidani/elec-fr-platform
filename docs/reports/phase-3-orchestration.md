@@ -4,7 +4,7 @@
 
 ## Summary
 
-One Airflow DAG now runs the whole pipeline: it renews the raw tables when needed, ingests, checks freshness, builds and tests the dbt models, then publishes the archive. GitHub Actions executes it every day at 16:17, Paris time. The same DAG runs in local Docker with the full Airflow interface.
+One Airflow DAG now runs the whole pipeline: it renews the raw tables when needed, ingests, checks freshness, builds and tests the dbt models, then publishes the archive. GitHub Actions executes it every day at 09:17, Paris time (16:17 until 30 December). The same DAG runs in local Docker with the full Airflow interface.
 
 ## What was built
 
@@ -59,7 +59,7 @@ So the Airflow scheduler is not used in production, and there is no permanent Ai
 
 ## Design choices
 
-- **16:17, Paris time.** It is late enough to have most of the day's demand and early enough to forecast tomorrow. The minute is not round because GitHub delays jobs most at the start of an hour. The workflow uses GitHub's `timezone` option, so the time does not move with the clock changes.
+- **09:17, Paris time.** The first choice was 16:17, to show most of the day's demand. The first two scheduled runs started more than 5 hours late, so the run moved to the morning: a delay of 8 hours still ends on the same day. The minute is not round because GitHub delays jobs most at the start of an hour. The workflow uses GitHub's `timezone` option, so the time does not move with the clock changes.
 - **One task after the other.** Each one needs the result of the previous one.
 - **Publish last.** Only data that passed the dbt tests reaches the `data` branch. BigQuery is already up to date at that point, but this is safe: the next run compares with the old archive, and loads the same months again.
 - **Safe to repeat.** Loads replace whole months, dbt rebuilds its tables, and an unchanged archive creates no commit.
@@ -135,12 +135,34 @@ Small test DAGs checked how `airflow dags test` behaves:
 | `raw` tables expire after 60 days | `renew_raw` rebuilds them with 15 days to spare |
 | Every code change meant rebuilding the Docker image, about 10 minutes on a slow connection | Mount the source code into the container |
 
+## Incident of 30 December 2026
+
+The second scheduled run failed, and no forecast was made for 31 December.
+
+| Planned (Paris) | Started | Delay | Result |
+|---|---|---|---|
+| 29 December, 16:17 | 29 December, 22:51 | 6 h 34 min | Success |
+| 30 December, 16:17 | 31 December, 00:36 | 8 h 19 min | Failure in `forecast`: "2027-01-01: 1 hours instead of 24" |
+
+**Cause.** At 00:36 in Paris, it is still the day before in UTC. The weather download used the UTC date and stopped on 31 December. The forecast used the Paris date and asked for 1 January.
+
+**What worked.** The forecast task stopped instead of publishing a wrong forecast, and the workflow turned red.
+
+**Fix.**
+
+- Both steps now use the date in Paris. Two tests repeat the case, and they fail without the fix.
+- The run moved from 16:17 to 09:17. The forecast itself does not change, because it only uses demand from before midnight.
+
+**Proof.** With the fix, a [run started by hand](https://github.com/Ghaith-Saidani/elec-fr-platform/actions/runs/52865070430) at 00:49 in Paris, in the same situation, stored the 24 hours of 1 January.
+
+**What stays.** The forecast for 31 December is missing. It is not filled in afterwards, because a live forecast must be made in advance.
+
 ## Known limits
 
-- **Three scheduled runs in a row cannot be shown yet.** The plan asks for them, and they take three days. To check, run `gh run list --workflow daily.yml --event schedule --limit 3`: the three lines must say `success`.
+- **Three scheduled runs in a row are not shown yet.** The second one failed (see above), so the count starts again. To check, run `gh run list --workflow daily.yml --event schedule --limit 3`: the three lines must say `success`.
 - **GitHub's cron is not guaranteed.** A run can start late, or be dropped when GitHub is overloaded. The next run catches up.
 - **GitHub switches the cron off after 60 days without repository activity.** Its documentation does not say whether the daily commits to `data` count as activity, so this project does not rely on it. It uses no artificial commits either. If the cron stops, `gh workflow enable daily.yml` restarts it, the next run fills the gap, and expired tables are rebuilt from the archive.
 - **A run that never starts sends no alert.** GitHub can notify about a failed run, not about a missing one. The dashboard should show the date of the data.
-- **RTE's forecast for tomorrow may be missing at 16:17.** It was present at 20:00 on 28 December, and absent at 01:42 on 29 December for the next day. The time when it appears was not measured.
+- **RTE's forecast for tomorrow will probably be missing in the morning.** It is not used by the model. It was present at 20:00 on 28 December, and absent at 01:42 on 29 December for the next day. The time when it appears was not measured.
 - **While the raw tables are rebuilt, they are incomplete.** A CI build at that moment can fail.
 - **The `data` branch grows every day**, because Git keeps every version of the current month's files.
