@@ -86,8 +86,8 @@ Chaque pull request lance, en parallèle :
 
 ## Limites
 
-- **Les exécutions planifiées ne sont pas encore prouvées.** Le DAG a réussi sur GitHub quand il a été lancé à la main. La première exécution planifiée est prévue le 29 décembre 2026 à 16 h 17, heure de Paris.
-- **Le planificateur de GitHub ne garantit rien** : une exécution peut démarrer en retard ou être annulée. La suivante rattrape les données, mais une prévision manquée reste manquante.
+- **Trois exécutions planifiées de suite ne sont pas encore prouvées.** La première a réussi le 29 décembre 2026. La deuxième a échoué : GitHub l'a lancée avec 8 heures de retard, après minuit, ce qui a révélé une erreur de date. [L'incident et sa correction (en anglais)](docs/reports/phase-3-orchestration.md#incident-of-30-december-2026).
+- **Le planificateur de GitHub ne garantit rien** : une exécution peut démarrer en retard ou être annulée. La suivante rattrape les données, mais une prévision manquée reste manquante, comme celle du 31 décembre 2026.
 - **Les jours froids sont le point faible du modèle.** Son erreur monte à 1 774 MW quand la température moyenne est inférieure à 5 °C.
 - **Moins de trois ans d'historique**, et une prévision sans intervalle d'incertitude.
 

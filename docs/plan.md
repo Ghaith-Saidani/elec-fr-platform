@@ -12,15 +12,15 @@ Each phase was built on its own branch. Small fixes and reports sometimes came i
 | 5. Dashboard | Streamlit app | The public link works |
 | 6. README | English and French, results, limits, cost | Every published number can be reproduced |
 
-## Status on 29 December 2026
+## Status on 31 December 2026
 
 | Phase | Status |
 |---|---|
 | [0. Foundations](reports/phase-0-foundations.md) | Done |
 | [1. Ingestion](reports/phase-1-ingestion.md) | Done |
 | [2. dbt](reports/phase-2-dbt.md) | Done |
-| [3. Orchestration](reports/phase-3-orchestration.md) | **Built, not proven yet.** Runs started by hand succeed. The three scheduled runs in a row are still to come: the first is due on 29 December at 16:17, Paris time |
-| [4. Forecast](reports/phase-4-forecast.md) | Done. The model beats the baseline, and does not really beat RTE. No live forecast has been scored yet |
+| [3. Orchestration](reports/phase-3-orchestration.md) | **Built, not proven yet.** The first scheduled run succeeded, the second failed on 31 December at 00:39. The bug is fixed and the run moved to 09:17, so the count of three in a row starts again |
+| [4. Forecast](reports/phase-4-forecast.md) | Done. The model beats the baseline, and does not really beat RTE. The first live day, 30 December, had an error of 936 MW, against 854 MW for RTE and 4,241 MW for the baseline. One day proves nothing yet |
 | [5. Dashboard](reports/phase-5-dashboard.md) | Done. The [public link](https://elec-fr-platform.streamlit.app) works without a login |
 | [6. README](reports/phase-6-readme.md) | Done. Numbers were recomputed or traced to a report |
 

@@ -86,6 +86,6 @@ The Google project number and the address of the service account are visible in 
 
 ## Known limits
 
-- **No scheduled run has happened yet.** The first is due on 29 December at 16:17, Paris time.
+- **No scheduled run had happened at the time of the audit.** The [phase 3 report](phase-3-orchestration.md#incident-of-30-december-2026) tells what happened next.
 - **Old commits remain under pull requests 1 to 3.** They date from before a cleanup of the history and are not part of `main`. Only GitHub's support can delete them.
 - **The first separate script disagreed on one hour a year.** The cause was in the script, not in the project: it read the repeated autumn hour the wrong way. This hour is a good place to look when two calculations differ.

@@ -40,10 +40,10 @@ On day D, the model forecasts every hour of day D+1. **The cutoff is 00:00 in Pa
    D-1               D                 D+1
 |------------|-----------------|-----------------|
  last demand ^ cutoff   ^ run    hours forecast
-   used        00:00      16:17
+   used        00:00      09:17
 ```
 
-Why midnight, when the run is at 16:17:
+Why midnight, when the run is at 09:17 (16:17 until 30 December):
 
 - **Same result at any time.** A late run, a retry or a run by hand on day D uses the same data.
 - **Fair to RTE.** RTE's forecast appears during day D, at a time we do not know: it was absent at 01:42 and present at 20:00. With this cutoff, the model never sees more recent demand than RTE could.
